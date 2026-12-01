@@ -8,10 +8,7 @@ export function makePublicState(
   ctx: AppContext,
   state: State | undefined,
 ): PublicState {
-  return toPublicState(state, {
-    hasAuth: ctx.config.auth.type === "configured",
-    nextContactAt: ctx.contacts.getNextContactAt()?.toString(),
-  });
+  return toPublicState(state, ctx.contacts.getNextContactAt()?.toString());
 }
 
 export async function handleGetState(ctx: AppContext): Promise<PublicState> {

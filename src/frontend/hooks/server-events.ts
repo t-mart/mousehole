@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 
+import { useConfigActions } from "./config";
 import { useStateActions } from "./state";
 
 /**
@@ -8,6 +9,7 @@ import { useStateActions } from "./state";
  * stays the single source of truth. The browser's EventSource handles
  * reconnection on its own; we also invalidate on `open` so a reconnect re-pulls
  * and catches any signal missed while disconnected.
+ * After a disconnect, the next open also refreshes the config query.
  *
  * Mount this only when authenticated (it lives in the dashboard). /events 401s
  * when logged out, and the browser's reconnect attempts on that failure turn
@@ -16,17 +18,29 @@ import { useStateActions } from "./state";
  */
 export function useServerEvents() {
   const { invalidate } = useStateActions();
+  const { invalidate: invalidateConfig } = useConfigActions();
 
   useEffect(() => {
     const eventSource = new EventSource("/events");
-    const handleEvent = () => void invalidate();
-    eventSource.addEventListener("open", handleEvent);
-    eventSource.addEventListener("message", handleEvent);
+    let disconnected = false;
+    const handleOpen = () => {
+      void invalidate();
+      if (disconnected) void invalidateConfig();
+      disconnected = false;
+    };
+    const handleError = () => {
+      disconnected = true;
+    };
+    const handleMessage = () => void invalidate();
+    eventSource.addEventListener("open", handleOpen);
+    eventSource.addEventListener("error", handleError);
+    eventSource.addEventListener("message", handleMessage);
 
     return () => {
-      eventSource.removeEventListener("open", handleEvent);
-      eventSource.removeEventListener("message", handleEvent);
+      eventSource.removeEventListener("open", handleOpen);
+      eventSource.removeEventListener("error", handleError);
+      eventSource.removeEventListener("message", handleMessage);
       eventSource.close();
     };
-  }, [invalidate]);
+  }, [invalidate, invalidateConfig]);
 }

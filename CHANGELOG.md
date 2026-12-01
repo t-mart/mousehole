@@ -7,6 +7,10 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 
 ### Added
 
+- `api`: `GET /config` reports whether authentication is enabled. Previously,
+  `/state`, `/cookie`, and `/updates` repeated this config value as `hasAuth`.
+  The web UI now reads `authEnabled` from `/config`. Closes
+  [#169](https://github.com/t-mart/mousehole/issues/169).
 - `config`: `MOUSEHOLE_SEED_COOKIE` and its `_FILE` variant set the first MAM
   cookie only when no state file exists. Previously, users set the first cookie
   through the web UI or API. Now, that step is optional. Closes

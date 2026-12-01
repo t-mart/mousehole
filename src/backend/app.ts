@@ -19,6 +19,7 @@ import {
 } from "#backend/http-boundary.ts";
 import { logger } from "#backend/logger.ts";
 import { extractSessionId } from "#backend/session.ts";
+import type { PublicConfig } from "#shared/public-config.ts";
 
 const healthEndpointPath = "/health";
 
@@ -107,6 +108,14 @@ export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
   app.post("/updates", host, auth, origin, async (c) =>
     c.json(await handlePostUpdate(ctx)),
   );
+
+  app.get("/config", host, (c) => {
+    const config: PublicConfig = {
+      authEnabled: ctx.config.auth.type === "configured",
+    };
+    c.header("Cache-Control", "no-store");
+    return c.json(config);
+  });
 
   app.get("/state", host, auth, async (c) => c.json(await handleGetState(ctx)));
 
