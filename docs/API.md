@@ -207,9 +207,9 @@ Those are a few illustrative values; the table below lists the complete set.
 
 Requires Auth?: No
 
-Returns a Prometheus text gauge for the last MAM contact result. Its six labels
-match the [health result](#get-health). Exactly one sample has value `1`; the
-other samples have value `0`.
+Returns Prometheus text gauges for the last MAM contact result and time. The six
+result labels match the [health result](#get-health). Exactly one result has
+value `1`; all other results have value `0`.
 
 ```text
 # HELP mousehole_last_mam_contact Result of the most recent MAM contact (1 if selected, else 0).
@@ -220,10 +220,17 @@ mousehole_last_mam_contact{result="rejected"} 1
 mousehole_last_mam_contact{result="unreachable"} 0
 mousehole_last_mam_contact{result="no-cookie"} 0
 mousehole_last_mam_contact{result="pending"} 0
+# HELP mousehole_last_mam_contact_timestamp_seconds Unix time of the most recent MAM contact.
+# TYPE mousehole_last_mam_contact_timestamp_seconds gauge
+mousehole_last_mam_contact_timestamp_seconds 1750512410.536
 ```
 
-If setting up alerting, then it would be prudent to alert on a rejected contact
-with `mousehole_last_mam_contact{result="rejected"} == 1`.
+The timestamp uses Unix seconds. Before the first contact, the timestamp has no
+sample.
+
+This endpoint can be used in dashboards and alerts. Alerts may wish to trigger
+on `mousehole_last_mam_contact{result="rejected"} == 1` or if
+`mousehole_last_mam_contact_timestamp_seconds` is too old.
 
 Remember that a previous `ok` result does not guarantee the cookie is still
 valid.

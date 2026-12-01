@@ -126,9 +126,9 @@ describe("GET /metrics", () => {
       "text/plain; version=0.0.4; charset=utf-8",
     );
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(await response.text()).toContain(
-      'mousehole_last_mam_contact{result="pending"} 1\n',
-    );
+    const body = await response.text();
+    expect(body).toContain('mousehole_last_mam_contact{result="pending"} 1\n');
+    expect(body).not.toMatch(/^mousehole_last_mam_contact_timestamp_seconds /m);
     expect(readState).toHaveBeenCalledTimes(1);
     expect(writeSpy).not.toHaveBeenCalled();
   });
@@ -145,15 +145,20 @@ describe("GET /metrics", () => {
 
   test("reports a rejected MAM cookie after an update", async () => {
     const mam = createMamTestServer({ outcome: "invalidSession" });
-    const { app } = makeTestContext({ fetchImpl: mam.fetchImpl });
+    const { app, store } = makeTestContext({ fetchImpl: mam.fetchImpl });
     const sessionCookie = await login(app);
     await putMamCookie(app, sessionCookie);
+    const state = await store.readIfExists();
+    const contact = state?.lastMamContact;
+    if (!contact) throw new Error("MAM contact was not saved");
 
     const response = await app.request("/metrics");
 
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain(
-      'mousehole_last_mam_contact{result="rejected"} 1\n',
+    const body = await response.text();
+    expect(body).toContain('mousehole_last_mam_contact{result="rejected"} 1\n');
+    expect(body).toContain(
+      `mousehole_last_mam_contact_timestamp_seconds ${contact.at.epochMilliseconds / 1000}\n`,
     );
   });
 });

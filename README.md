@@ -107,8 +107,8 @@ environment variable, make sure to override the
 
 ### Prometheus metrics
 
-Scrape the `/metrics` endpoint for the last MAM contact result. This data can be
-used to create alerts and dashboards. See
+Scrape the `/metrics` endpoint for the last MAM contact result and time. Use
+these metrics for alerts and dashboards. See
 [API Documentation](/docs/API.md#get-metrics).
 
 ## How It Works

@@ -7,8 +7,8 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 
 ### Added
 
-- `api`: Add public `GET /metrics` with the last MAM contact result as a
-  Prometheus gauge. Closes
+- `api`: Add public `GET /metrics` with the last MAM contact result and time as
+  Prometheus gauges. Closes
   [#197](https://github.com/t-mart/mousehole/issues/197).
 - `api`: new endpoint `GET /config` reports configuration for the web UI.
   Previously, this configuration was awkwardly placed in `GET /state`. Closes
