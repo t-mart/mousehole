@@ -53,6 +53,58 @@ describe("MOUSEHOLE_STATE_DIR_PATH", () => {
   });
 });
 
+describe("MOUSEHOLE_PROXY_SECRET", () => {
+  test("defaults to undefined", () => {
+    expect(buildConfig({}).proxySecret).toBeUndefined();
+  });
+
+  test("trims the environment value", () => {
+    expect(
+      buildConfig({ MOUSEHOLE_PROXY_SECRET: "  proxy-secret  " }).proxySecret,
+    ).toBe("proxy-secret");
+  });
+
+  test("reads the file value in preference to the environment value", () => {
+    const config = buildConfig(
+      {
+        MOUSEHOLE_PROXY_SECRET: "from-env",
+        MOUSEHOLE_PROXY_SECRET_FILE: "/run/secrets/proxy-secret",
+      },
+      () => "  from-file\n",
+    );
+    expect(config.proxySecret).toBe("from-file");
+  });
+
+  test("rejects an empty file, even when the environment value is set", () => {
+    expect(() =>
+      buildConfig(
+        {
+          MOUSEHOLE_PROXY_SECRET: "from-env",
+          MOUSEHOLE_PROXY_SECRET_FILE: "/run/secrets/proxy-secret",
+        },
+        () => "  \n",
+      ),
+    ).toThrow("MOUSEHOLE_PROXY_SECRET");
+  });
+
+  test("rejects an empty environment value", () => {
+    expect(() => buildConfig({ MOUSEHOLE_PROXY_SECRET: " " })).toThrow(
+      "MOUSEHOLE_PROXY_SECRET",
+    );
+  });
+
+  test("an unreadable file names the variable", () => {
+    expect(() =>
+      buildConfig(
+        { MOUSEHOLE_PROXY_SECRET_FILE: "/run/secrets/missing" },
+        () => {
+          throw new Error("ENOENT");
+        },
+      ),
+    ).toThrow("MOUSEHOLE_PROXY_SECRET_FILE");
+  });
+});
+
 describe("MOUSEHOLE_SEED_COOKIE", () => {
   test("trims the environment value", () => {
     expect(

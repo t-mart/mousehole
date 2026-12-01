@@ -449,6 +449,123 @@ describe("GET /config", () => {
   });
 });
 
+describe("reverse proxy secret", () => {
+  const secret = "test-proxy-credential-value";
+  const env = { MOUSEHOLE_PROXY_SECRET: secret };
+
+  test.each([
+    ["GET", "/"],
+    ["POST", "/login"],
+    ["POST", "/logout"],
+    ["POST", "/updates"],
+    ["GET", "/config"],
+    ["GET", "/state"],
+    ["PUT", "/cookie"],
+    ["GET", "/health"],
+    ["GET", "/metrics"],
+    ["GET", "/events"],
+    ["GET", "/web"],
+    ["GET", "/unknown"],
+  ] as const)("rejects %s %s without the secret", async (method, path) => {
+    const { ctx } = makeTestContext({ env });
+    const app = createApp(ctx, {
+      mode: "vite-dev-server-proxy",
+      target: "http://localhost:5173",
+    });
+
+    const response = await app.request(path, { method });
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({
+      type: "proxy-secret-required",
+      message: "Missing or invalid Mousehole-Proxy-Secret header.",
+    });
+  });
+
+  test("rejects a wrong secret without exposing either value", async () => {
+    const { app } = makeTestContext({ env });
+    const response = await app.request("/health", {
+      headers: { "Mousehole-Proxy-Secret": "wrong-secret" },
+    });
+
+    expect(response.status).toBe(403);
+    const body = await response.text();
+    expect(body).not.toContain(secret);
+    expect(body).not.toContain("wrong-secret");
+  });
+
+  test("keeps built-in authentication separate from the proxy secret", async () => {
+    const { app } = makeTestContext({
+      env: { ...env, MOUSEHOLE_AUTH_TOKEN: "api-token" },
+    });
+    const headers = { "Mousehole-Proxy-Secret": secret };
+
+    const withoutToken = await app.request("/state", { headers });
+    expect(withoutToken.status).toBe(401);
+    const withToken = await app.request("/state", {
+      headers: { ...headers, Authorization: "Bearer api-token" },
+    });
+    expect(withToken.status).toBe(200);
+  });
+
+  test("requires the secret even with a valid browser session", async () => {
+    const { ctx, app } = makeTestContext({ env });
+    const cookie = `${SESSION_COOKIE_NAME}=${ctx.sessions.create(60_000)}`;
+
+    const withoutSecret = await app.request("/state", {
+      headers: { Cookie: cookie },
+    });
+    expect(withoutSecret.status).toBe(403);
+
+    const withSecret = await app.request("/state", {
+      headers: { Cookie: cookie, "Mousehole-Proxy-Secret": secret },
+    });
+    expect(withSecret.status).toBe(200);
+  });
+
+  test("permits proxy-only auth and keeps Origin checks", async () => {
+    const { app } = makeTestContext({
+      env: { MOUSEHOLE_AUTH_PASSWORD: "", ...env },
+    });
+    const headers = { "Mousehole-Proxy-Secret": secret };
+
+    const stateResponse = await app.request("/state", { headers });
+    expect(stateResponse.status).toBe(200);
+    const configResponse = await app.request("/config", { headers });
+    expect(await configResponse.json()).toEqual({ authEnabled: false });
+    const updateResponse = await app.request("/updates", {
+      method: "POST",
+      headers: { ...headers, Origin: "https://evil.example" },
+    });
+    expect(updateResponse.status).toBe(403);
+    expect(await updateResponse.json()).toEqual(
+      expect.objectContaining({ type: "origin-not-allowed" }),
+    );
+  });
+
+  test("does not pass the secret to the Vite development server", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation((input) => {
+        const request = input as Request;
+        expect(request.headers.has("Mousehole-Proxy-Secret")).toBe(false);
+        return Promise.resolve(new Response("ok"));
+      });
+    const { ctx } = makeTestContext({ env });
+    const app = createApp(ctx, {
+      mode: "vite-dev-server-proxy",
+      target: "http://localhost:5173",
+    });
+
+    const response = await app.request("/web", {
+      headers: { "Mousehole-Proxy-Secret": secret },
+    });
+
+    expect(response.status).toBe(200);
+    expect(fetchSpy).toHaveBeenCalledOnce();
+  });
+});
+
 test("state responses exclude deploy config", async () => {
   const mam = createMamTestServer();
   const { app } = makeTestContext({ fetchImpl: mam.fetchImpl });

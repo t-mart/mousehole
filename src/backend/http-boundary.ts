@@ -41,6 +41,8 @@ type BoundaryEnv = { Variables: { authMethod?: AuthMethod } };
 
 type BoundaryCheck = (request: Request) => BoundaryFailure | undefined;
 
+export const PROXY_SECRET_HEADER = "Mousehole-Proxy-Secret";
+
 /** Turn a failure into the client-facing JSON response. */
 function respondWithFailure(c: Context, failure: BoundaryFailure): Response {
   return c.json(
@@ -70,13 +72,32 @@ export function hostAllowed(allowedHosts: AllowedHostsConfig) {
   );
 }
 
-/** Rejects requests carrying neither a valid session nor a valid Bearer token. */
+export function requireProxySecret(secret: string | undefined) {
+  return createBoundaryMiddleware((request) => {
+    if (secret === undefined) return;
+    const provided = request.headers.get(PROXY_SECRET_HEADER);
+    if (provided !== null && safeEqual(provided, secret)) return;
+    return {
+      status: 403,
+      type: "proxy-secret-required",
+      message: `Missing or invalid ${PROXY_SECRET_HEADER} header.`,
+    };
+  });
+}
+
+/** Checks built-in user authentication on protected routes. */
 export function requireAuth(
   authConfig: AuthConfig,
   isSessionValid: SessionAuthValidator,
+  hasProxySecret = false,
 ) {
   return createMiddleware<BoundaryEnv>(async (c, next) => {
-    const result = checkAuthentication(c.req.raw, authConfig, isSessionValid);
+    const result = checkAuthentication(
+      c.req.raw,
+      authConfig,
+      isSessionValid,
+      hasProxySecret,
+    );
     if ("failure" in result) return respondWithFailure(c, result.failure);
     c.set("authMethod", result.method);
     await next();
@@ -157,9 +178,10 @@ function checkAuthentication(
   request: Request,
   authConfig: AuthConfig,
   isSessionValid: SessionAuthValidator,
+  hasProxySecret: boolean,
 ): AuthCheckResult {
   if (authConfig.type === "none") {
-    return authConfig.insecureAllowNoAuth
+    return authConfig.insecureAllowNoAuth || hasProxySecret
       ? { method: "none" }
       : {
           failure: {

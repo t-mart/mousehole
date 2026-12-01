@@ -30,6 +30,12 @@ export function startServer(
 ) {
   const config = buildConfig(env);
   setLogLevel(config.logLevel);
+  validateRuntimeSecurityConfig(
+    config.auth,
+    config.allowedHosts,
+    config.allowedOrigins,
+    config.proxySecret,
+  );
 
   const ctx = createAppContext(config, overrides);
 
@@ -55,11 +61,6 @@ export function startServer(
   const appUrl =
     env.NODE_ENV === "production" ? "" : ` at ${new URL("/web", server.url)}`;
   logger.info(`Mousehole v${version} (${gitHash}) started${appUrl}`);
-  validateRuntimeSecurityConfig(
-    config.auth,
-    config.allowedHosts,
-    config.allowedOrigins,
-  );
 
   ctx.contacts.start();
 
@@ -80,6 +81,7 @@ function validateRuntimeSecurityConfig(
   auth: AuthConfig,
   allowedHosts: AllowedHostsConfig,
   allowedOrigins: AllowedOriginsConfig,
+  proxySecret: string | undefined,
 ): void {
   if (allowedHosts.type === "all") {
     logger.warn(
@@ -97,13 +99,13 @@ function validateRuntimeSecurityConfig(
       "Browser login will be unavailable. Set MOUSEHOLE_AUTH_PASSWORD to enable it.",
     );
   }
-  if (auth.type !== "none") {
+  if (auth.type !== "none" || proxySecret !== undefined) {
     return;
   }
 
   if (!auth.insecureAllowNoAuth) {
     throw new Error(
-      "Mousehole authentication is not configured. Set MOUSEHOLE_AUTH_PASSWORD and/or MOUSEHOLE_AUTH_TOKEN, or set MOUSEHOLE_INSECURE_ALLOW_NO_AUTH=true to opt out.",
+      "Mousehole authentication is not configured. Set MOUSEHOLE_AUTH_PASSWORD, MOUSEHOLE_AUTH_TOKEN, or MOUSEHOLE_PROXY_SECRET, or set MOUSEHOLE_INSECURE_ALLOW_NO_AUTH=true to opt out.",
     );
   }
 
