@@ -81,7 +81,7 @@ describe("MamResponse timestamps", () => {
       }),
     );
 
-    expect(html).toContain("Recent IP/AS observations");
+    expect(html).toContain("IP/AS History");
     expect(html).toContain("203.0.113.7");
     expect(html).toContain("192.0.2.1");
     expect(html.indexOf("203.0.113.7")).toBeLessThan(html.indexOf("192.0.2.1"));

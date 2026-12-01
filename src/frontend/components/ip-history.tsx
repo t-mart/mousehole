@@ -19,7 +19,7 @@ export function IpHistory({
       className="w-full border-t border-[#fbf0df] pt-2"
     >
       <summary className="cursor-pointer rounded-md font-bold text-muted-text outline-none hover:text-text focus-visible:ring-3 focus-visible:ring-ring/50">
-        Recent IP/AS
+        IP/AS History
       </summary>
       <ul className="space-y-3 pt-3">
         {history.toReversed().map((entry, index) => {
