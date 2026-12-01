@@ -26,11 +26,19 @@ export type SerializedMamContact = { at: string } & (
     }
 );
 
+export type SerializedNetworkObservation = {
+  at: string;
+  ip: string;
+  asn: number;
+  as: string;
+};
+
 /** The public view of state. Never contains the cookie — only its presence. */
 export type PublicState = {
   hasCookie: boolean;
   nextContactAt?: string;
   lastMamContact?: SerializedMamContact;
+  history?: SerializedNetworkObservation[];
 };
 
 // ── classification ──────────────────────────────────────────────────────────

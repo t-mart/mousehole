@@ -46,6 +46,21 @@ the contact performs an IP **update** (the `ipUpdate` field below).
     // Present only when a cookie drove an update (the dynamicSeedbox call).
     "ipUpdate": { "success": true, "msg": "No change", "httpStatus": 200 },
   },
+  "history": [
+    // contains up to five distinct IP/ASN observations, oldest first
+    {
+      "at": "2025-06-20T09:10:00-05:00[America/Chicago]",
+      "ip": "120.120.120.120",
+      "asn": 6789,
+      "as": "OldAS",
+    },
+    {
+      "at": "2025-06-21T14:22:28-05:00[America/Chicago]",
+      "ip": "123.123.123.123",
+      "asn": 12345,
+      "as": "MegaCorp",
+    },
+  ],
 }
 ```
 

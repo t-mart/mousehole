@@ -4,6 +4,7 @@ import * as z from "zod";
 import type {
   PublicState,
   SerializedMamContact,
+  SerializedNetworkObservation,
 } from "#shared/public-state.ts";
 import { parseZonedDateTime } from "#shared/time.ts";
 
@@ -31,9 +32,17 @@ export type MamContact = { at: Temporal.ZonedDateTime } & (
     }
 );
 
+export type NetworkObservation = {
+  at: Temporal.ZonedDateTime;
+  ip: string;
+  asn: number;
+  as: string;
+};
+
 export type State = {
   cookie?: string;
   lastMamContact?: MamContact;
+  history?: NetworkObservation[];
 };
 
 // ── serialized form (disk): `at` is an RFC 9557 string ──────────────────────
@@ -67,10 +76,19 @@ const serializedMamContactSchema: z.ZodType<SerializedMamContact> =
     }),
   ]);
 
+const serializedNetworkObservationSchema: z.ZodType<SerializedNetworkObservation> =
+  z.object({
+    at: z.string(),
+    ip: z.string(),
+    asn: z.number(),
+    as: z.string(),
+  });
+
 export const serializedStateSchema = z.object({
   version: z.literal(STATE_VERSION),
   cookie: z.string().optional(),
   lastMamContact: serializedMamContactSchema.optional(),
+  history: z.array(serializedNetworkObservationSchema).optional(),
 });
 export type SerializedState = z.infer<typeof serializedStateSchema>;
 
@@ -105,12 +123,25 @@ function deserializeMamContact(contact: SerializedMamContact): MamContact {
   };
 }
 
+function serializeObservation(
+  observation: NetworkObservation,
+): SerializedNetworkObservation {
+  return { ...observation, at: observation.at.toString() };
+}
+
+function deserializeObservation(
+  observation: SerializedNetworkObservation,
+): NetworkObservation {
+  return { ...observation, at: parseZonedDateTime(observation.at) };
+}
+
 export function serializeState(state: State): SerializedState {
   return {
     version: STATE_VERSION,
     cookie: state.cookie,
     lastMamContact:
       state.lastMamContact && serializeMamContact(state.lastMamContact),
+    history: state.history?.map(serializeObservation),
   };
 }
 
@@ -120,6 +151,7 @@ export function deserializeState(serialized: SerializedState): State {
     lastMamContact:
       serialized.lastMamContact &&
       deserializeMamContact(serialized.lastMamContact),
+    history: serialized.history?.map(deserializeObservation),
   };
 }
 
@@ -132,5 +164,6 @@ export function toPublicState(
     nextContactAt,
     lastMamContact:
       state?.lastMamContact && serializeMamContact(state.lastMamContact),
+    history: state?.history?.map(serializeObservation),
   };
 }

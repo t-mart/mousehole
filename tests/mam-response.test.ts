@@ -41,7 +41,13 @@ describe("MamResponse timestamps", () => {
         },
       };
 
-      const html = renderToStaticMarkup(createElement(MamResponse, { state }));
+      const html = renderToStaticMarkup(
+        createElement(MamResponse, {
+          state,
+          ipHistoryOpen: false,
+          onIpHistoryOpenChange: vi.fn(),
+        }),
+      );
 
       expect(html).toContain("192.0.2.1");
       expect(html).toContain("Invalid session - IP mismatch");
@@ -49,4 +55,36 @@ describe("MamResponse timestamps", () => {
       expect(html).toContain("05:00");
     },
   );
+
+  test("shows recent IP/AS observations after a change", () => {
+    const html = renderToStaticMarkup(
+      createElement(MamResponse, {
+        state: {
+          hasCookie: true,
+          history: [
+            {
+              at: "2025-01-01T00:00:00+00:00[UTC]",
+              ip: "192.0.2.1",
+              asn: 64_495,
+              as: "OldAS",
+            },
+            {
+              at: "2025-01-02T00:00:00+00:00[UTC]",
+              ip: "203.0.113.7",
+              asn: 64_496,
+              as: "NewAS",
+            },
+          ],
+        },
+        ipHistoryOpen: false,
+        onIpHistoryOpenChange: vi.fn(),
+      }),
+    );
+
+    expect(html).toContain("Recent IP/AS observations");
+    expect(html).toContain("203.0.113.7");
+    expect(html).toContain("192.0.2.1");
+    expect(html.indexOf("203.0.113.7")).toBeLessThan(html.indexOf("192.0.2.1"));
+    expect(html).toContain("Times show when Mousehole observed each address.");
+  });
 });
