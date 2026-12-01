@@ -51,12 +51,12 @@ the contact performs an IP **update** (the `ipUpdate` field below).
 
 `lastMamContact` is a tagged union on `reached`:
 
-- **Reached, with a cookie** — has `ip`/`asn`/`as` and an `ipUpdate`
+- **Reached, with a cookie** - has `ip`/`asn`/`as` and an `ipUpdate`
   (`httpStatus` is `200` ok, `429` throttled, `403` rejected; `msg` is MAM's
   text, for display only).
-- **Reached, no cookie yet** (setup lookup) — has `ip`/`asn`/`as`, no
+- **Reached, no cookie yet** (setup lookup) - has `ip`/`asn`/`as`, no
   `ipUpdate`.
-- **Unreachable** (transport failure) — no host fields:
+- **Unreachable** (transport failure) - no host fields:
   ```json
   {
     "at": "…",
