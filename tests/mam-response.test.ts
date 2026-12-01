@@ -91,13 +91,14 @@ describe("MamResponse timestamps", () => {
 
 describe("MamResponse help", () => {
   test.each([
-    { httpStatus: 200, hasCookie: true, showHelp: false },
-    { httpStatus: 403, hasCookie: true, showHelp: true },
-    { httpStatus: 429, hasCookie: true, showHelp: true },
-    { httpStatus: 429, hasCookie: false, showHelp: false },
+    { httpStatus: 200, hasCookie: true, showHelp: false, showSecurity: false },
+    { httpStatus: 403, hasCookie: true, showHelp: true, showSecurity: true },
+    { httpStatus: 429, hasCookie: true, showHelp: true, showSecurity: false },
+    { httpStatus: 500, hasCookie: true, showHelp: true, showSecurity: false },
+    { httpStatus: 403, hasCookie: false, showHelp: false, showSecurity: false },
   ])(
     "sets help for $httpStatus with cookie=$hasCookie",
-    ({ httpStatus, hasCookie, showHelp }) => {
+    ({ httpStatus, hasCookie, showHelp, showSecurity }) => {
       const state: PublicState = {
         hasCookie,
         lastMamContact: {
@@ -123,6 +124,9 @@ describe("MamResponse help", () => {
 
       expect(html.includes("Need help? Check the")).toBe(showHelp);
       expect(html.includes("docs/mam-errors.md")).toBe(showHelp);
+      expect(html.includes("preferences/index.php?view=security")).toBe(
+        showSecurity,
+      );
       if (!hasCookie) expect(html).toContain("No cookie set");
     },
   );
