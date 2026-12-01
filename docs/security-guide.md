@@ -179,6 +179,9 @@ Mousehole-Proxy-Secret: my-secret
 The `_FILE` variant reads the secret from a file. See
 [Docker Secrets](/README.md#docker-secrets).
 
+The Docker image healthcheck sends this secret to `/health`. If you set
+`MOUSEHOLE_ALLOWED_HOSTS`, keep `localhost` in its allowlist for the healthcheck.
+
 ## Host Allowlist
 
 The Host allowlist ensures Mousehole is only hosted on the names you intend for

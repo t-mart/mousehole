@@ -124,9 +124,9 @@ function resolveSecret(
   return contents.trim() || undefined;
 }
 
-function resolveProxySecret(
+export function resolveProxySecret(
   env: NodeJS.ProcessEnv,
-  readTextFileSync: (filePath: string) => string,
+  readTextFileSync: (filePath: string) => string = defaultReadTextFileSync,
 ): string | undefined {
   const secret = resolveSecret(env, "MOUSEHOLE_PROXY_SECRET", readTextFileSync);
   if (
