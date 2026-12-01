@@ -10,6 +10,7 @@ import {
 
 import { useDashedIdent } from "#frontend/hooks/dashed-ident.ts";
 import { cn } from "#frontend/lib/cn.ts";
+import { docsUrl } from "#frontend/lib/repo-url.ts";
 import {
   classify,
   type ContactStatus,
@@ -19,6 +20,7 @@ import { parseZonedDateTime } from "#shared/time.ts";
 
 import { IpHistory } from "./ip-history";
 import { Button } from "./lib/button";
+import { Link } from "./lib/link";
 import { bounceProps } from "./lib/motion";
 import { Section } from "./lib/section";
 import { NextUpdate } from "./next-update";
@@ -42,6 +44,9 @@ export function MamResponse({
   onIpHistoryOpenChange: (open: boolean) => void;
 }>) {
   const hostInfo = getHostInfo(state);
+  const status = classify(state.lastMamContact);
+  const showNeedHelp =
+    state.hasCookie && (status === "rejected" || status === "throttled");
 
   // The countdown rides along only when the dashboard is in its running state
   // and we have both endpoints of the wait: the last contact (`at`) and the
@@ -93,6 +98,15 @@ export function MamResponse({
           </DescListGroup>
         )}
       </dl>
+      {showNeedHelp && (
+        <p className="w-full text-center">
+          Need help? Check the{" "}
+          <Link href={docsUrl("mam-errors.md")} target="_blank">
+            MAM error documentation
+          </Link>
+          .
+        </p>
+      )}
       <IpHistory
         history={state.history}
         open={ipHistoryOpen}

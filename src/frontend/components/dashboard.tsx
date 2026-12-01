@@ -9,12 +9,10 @@ import { classify, type PublicState } from "#shared/public-state.ts";
 import { CookieForm } from "./cookie-form";
 import { Button } from "./lib/button";
 import { MamResponse } from "./mam-response";
-import { NeedHelp } from "./need-help";
 
 function getDashboardState(data: PublicState, userWantsInputCookie: boolean) {
   const status = classify(data.lastMamContact);
   const rejected = status === "rejected"; // 403 — the cookie/session is bad
-  const showNeedHelp = rejected || status === "throttled";
 
   return {
     showCookieForm:
@@ -22,7 +20,6 @@ function getDashboardState(data: PublicState, userWantsInputCookie: boolean) {
       !data.hasCookie || // the server says they have no cookie on file, or
       rejected, // MAM says the cookie on file ain't no gud
     showCookieFormCancelButton: data.hasCookie && !rejected, // only show the cancel button if there's a cookie to cancel to
-    showNeedHelp,
     showOkTip: status === "ok",
   };
 }
@@ -40,12 +37,8 @@ export function Dashboard({
   const { mutate: update, isPending: isUpdatePending } = useUpdate();
   const { mutate: logout, isPending: isLogoutPending } = useLogout();
 
-  const {
-    showCookieForm,
-    showCookieFormCancelButton,
-    showNeedHelp,
-    showOkTip,
-  } = getDashboardState(state, userWantsCookieInput);
+  const { showCookieForm, showCookieFormCancelButton, showOkTip } =
+    getDashboardState(state, userWantsCookieInput);
 
   return (
     <AnimatePresence mode="popLayout">
@@ -55,8 +48,6 @@ export function Dashboard({
         ipHistoryOpen={ipHistoryOpen}
         onIpHistoryOpenChange={setIpHistoryOpen}
       />
-
-      {showNeedHelp && <NeedHelp key="need-help" />}
 
       {showCookieForm && (
         <CookieForm

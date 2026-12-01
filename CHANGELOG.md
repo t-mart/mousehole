@@ -34,6 +34,8 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 
 ### Changed
 
+- `ui`: Put MAM error help inside the status card. Previously, it occupied a
+  separate card. Closes [#168](https://github.com/t-mart/mousehole/issues/168).
 - `style`: Increase word spacing for Commissioner font in
   [2e7f1b0](https://github.com/t-mart/mousehole/commit/2e7f1b0)
 - `ui`: Use `required` attribute and `user-invalid` selector for form validation
