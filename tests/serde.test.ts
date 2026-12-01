@@ -63,20 +63,17 @@ describe("serialize / deserialize", () => {
 
 describe("toPublicState", () => {
   test("omits the cookie, exposing only its presence", () => {
-    const pub = toPublicState(state, {
-      hasAuth: true,
-      nextContactAt: "2025-06-21T14:00:00+00:00[UTC]",
-    });
+    const pub = toPublicState(state, "2025-06-21T14:00:00+00:00[UTC]");
 
     expect(pub.hasCookie).toBe(true);
     expect("cookie" in pub).toBe(false);
     expect(JSON.stringify(pub)).not.toContain("secret-cookie");
-    expect(pub.hasAuth).toBe(true);
+    expect("hasAuth" in pub).toBe(false);
     expect(pub.lastMamContact).toBeDefined();
   });
 
   test("reports no cookie and no contact without state", () => {
-    const pub = toPublicState(undefined, { hasAuth: false });
+    const pub = toPublicState();
     expect(pub.hasCookie).toBe(false);
     expect(pub.lastMamContact).toBeUndefined();
   });

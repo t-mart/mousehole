@@ -7,6 +7,7 @@ import {
 import { type ReactNode, type Ref } from "react";
 
 import { useErrors } from "#frontend/contexts/error.tsx";
+import { useConfigQuery } from "#frontend/hooks/config.ts";
 import { useStateQuery } from "#frontend/hooks/state.ts";
 
 import { Dashboard } from "./dashboard";
@@ -21,6 +22,7 @@ import { LoginForm } from "./login-form";
 
 export function App() {
   const { errors } = useErrors();
+  const { data: config } = useConfigQuery();
   // The state query lives here, above <AnimatePresence>, on purpose: the
   // presence/layout machinery remounts its subtree as content swaps, and a
   // query observer mounted *inside* it would be torn down and restarted on
@@ -53,7 +55,13 @@ export function App() {
       />
     );
   } else {
-    content = <Dashboard key="dashboard" state={data} />;
+    content = (
+      <Dashboard
+        key="dashboard"
+        state={data}
+        authEnabled={config?.authEnabled ?? false}
+      />
+    );
   }
 
   return (

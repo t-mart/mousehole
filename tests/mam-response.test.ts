@@ -26,7 +26,6 @@ describe("MamResponse timestamps", () => {
       );
       const state: PublicState = {
         hasCookie: true,
-        hasAuth: false,
         nextContactAt,
         lastMamContact: {
           at,

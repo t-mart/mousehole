@@ -246,6 +246,12 @@ const routeSpecs: readonly RouteSpec[] = [
   },
   {
     method: "GET",
+    path: "/config",
+    enforces: ["host"],
+    sendsSession: false,
+  },
+  {
+    method: "GET",
     path: "/state",
     enforces: ["host", "auth"],
     sendsSession: true,
@@ -363,6 +369,53 @@ describe("route protection matrix", () => {
   }
 });
 
+describe("GET /config", () => {
+  test.each([
+    { name: "password auth", env: {}, authEnabled: true },
+    {
+      name: "token auth",
+      env: { MOUSEHOLE_AUTH_PASSWORD: "", MOUSEHOLE_AUTH_TOKEN: "token" },
+      authEnabled: true,
+    },
+    {
+      name: "no auth",
+      env: {
+        MOUSEHOLE_AUTH_PASSWORD: "",
+        MOUSEHOLE_INSECURE_ALLOW_NO_AUTH: "true",
+      },
+      authEnabled: false,
+    },
+  ])("reports $name without a session", async ({ env, authEnabled }) => {
+    const { app, store } = makeTestContext({ env });
+    const readState = vi
+      .spyOn(store, "readIfExists")
+      .mockRejectedValue(new Error("state must not be read"));
+
+    const response = await app.request("/config");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({ authEnabled });
+    expect(readState).not.toHaveBeenCalled();
+  });
+});
+
+test("state responses exclude deploy config", async () => {
+  const mam = createMamTestServer();
+  const { app } = makeTestContext({ fetchImpl: mam.fetchImpl });
+  const sessionCookie = await login(app);
+  const responses = [
+    await getState(app, sessionCookie),
+    await putMamCookie(app, sessionCookie),
+    await postUpdates(app, sessionCookie),
+  ];
+
+  for (const response of responses) {
+    expect(response.status).toBe(200);
+    expect(await response.json()).not.toHaveProperty("hasAuth");
+  }
+});
+
 describe("login/logout flow", () => {
   test.each([
     {
@@ -396,7 +449,6 @@ describe("login/logout flow", () => {
     const stateResponse = await getState(app, cookie);
     expect(stateResponse.status).toBe(200);
     const state = await json<PublicState>(stateResponse);
-    expect(state.hasAuth).toBe(true);
     expect(state.hasCookie).toBe(false);
 
     const logoutResponse = await logout(app, cookie);

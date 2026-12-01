@@ -27,7 +27,13 @@ function getDashboardState(data: PublicState, userWantsInputCookie: boolean) {
   };
 }
 
-export function Dashboard({ state }: { state: PublicState }) {
+export function Dashboard({
+  state,
+  authEnabled,
+}: {
+  state: PublicState;
+  authEnabled: boolean;
+}) {
   const [userWantsCookieInput, setUserWantsCookieInput] = useState(false);
   useServerEvents();
   const { mutate: update, isPending: isUpdatePending } = useUpdate();
@@ -70,7 +76,7 @@ export function Dashboard({ state }: { state: PublicState }) {
             </ControlsButton>
           </>
         )}
-        {state.hasAuth && (
+        {authEnabled && (
           <ControlsButton onClick={() => logout()} loading={isLogoutPending}>
             Log out
           </ControlsButton>

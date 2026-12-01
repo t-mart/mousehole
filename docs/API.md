@@ -32,7 +32,6 @@ the contact performs an IP **update** (the `ipUpdate` field below).
 ```jsonc
 {
   "hasCookie": true, // is a MAM cookie configured?
-  "hasAuth": true, // is the web UI password-protected? (frontend concern)
   // When the next automatic contact is scheduled (RFC 9557). Omitted until the
   // scheduler has armed the first interval, e.g. before the initial contact
   // completes (and after shutdown).
@@ -117,6 +116,15 @@ A pure read of the current state. Returns the [state shape](#state-shape).
 - `401`/`403` if the request isn't authorized
 - `500` (`file-read-error` or `json-parse-error`) if the persisted state cannot
   be read
+
+## `GET /config`
+
+Requires Auth?: No
+
+Returns `{ "authEnabled": true }` when authentication is configured.
+Returns `{ "authEnabled": false }` when authentication is disabled.
+
+The Host allowlist still applies. A disallowed Host receives `403`.
 
 ## `PUT /cookie`
 

@@ -29,7 +29,6 @@ export type SerializedMamContact = { at: string } & (
 /** The public view of state. Never contains the cookie — only its presence. */
 export type PublicState = {
   hasCookie: boolean;
-  hasAuth: boolean;
   nextContactAt?: string;
   lastMamContact?: SerializedMamContact;
 };
