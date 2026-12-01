@@ -5,6 +5,8 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 
 ## Unreleased
 
+## [v0.6.0](https://github.com/t-mart/mousehole/releases/tag/v0.6.0) - 2026-12-01
+
 ### Added
 
 - `security`: Add an optional reverse proxy secret header gate on requests.
@@ -16,9 +18,6 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 - `api`: Add `GET /metrics` with the last MAM contact result and time as
   Prometheus gauges. Closes
   [#197](https://github.com/t-mart/mousehole/issues/197).
-- `api`: new endpoint `GET /config` reports configuration for the web UI.
-  Previously, this configuration was awkwardly placed in `GET /state`. Closes
-  [#169](https://github.com/t-mart/mousehole/issues/169).
 - `config`: `MOUSEHOLE_SEED_COOKIE` and its `_FILE` variant set the first MAM
   cookie only when no state file exists. Previously, users set the first cookie
   through the web UI or API. Now, that step is optional. Closes
@@ -38,6 +37,11 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 
 ### Changed
 
+- **Breaking**: State responses no longer return `hasAuth`. Read `authEnabled`
+  from the new `GET /config` endpoint. Closes
+  [#169](https://github.com/t-mart/mousehole/issues/169).
+- `docs`: Use Gluetun's HTTP proxy for Mousehole in the Compose example.
+  Previously, Mousehole shared Gluetun's network namespace.
 - `ui`: Link to MAM Security Settings for rejected sessions. Previously, error
   help only linked to Mousehole documentation. Closes
   [#167](https://github.com/t-mart/mousehole/issues/167).
