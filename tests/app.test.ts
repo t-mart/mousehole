@@ -114,6 +114,50 @@ async function expectHealthResult(
   expect(await response.json()).toEqual({ lastMamContactResult: result });
 }
 
+describe("GET /metrics", () => {
+  test("serves the current result without auth or a MAM request", async () => {
+    const { app, store, writeSpy } = makeTestContext();
+    const readState = vi.spyOn(store, "readIfExists");
+
+    const response = await app.request("/metrics");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe(
+      "text/plain; version=0.0.4; charset=utf-8",
+    );
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.text()).toContain(
+      'mousehole_last_mam_contact{result="pending"} 1\n',
+    );
+    expect(readState).toHaveBeenCalledTimes(1);
+    expect(writeSpy).not.toHaveBeenCalled();
+  });
+
+  test("reports a state read failure as an HTTP error", async () => {
+    const { app, store } = makeTestContext();
+    vi.spyOn(store, "readIfExists").mockRejectedValue(new Error("read failed"));
+
+    const response = await app.request("/metrics");
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get("content-type")).toContain("application/json");
+  });
+
+  test("reports a rejected MAM cookie after an update", async () => {
+    const mam = createMamTestServer({ outcome: "invalidSession" });
+    const { app } = makeTestContext({ fetchImpl: mam.fetchImpl });
+    const sessionCookie = await login(app);
+    await putMamCookie(app, sessionCookie);
+
+    const response = await app.request("/metrics");
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(
+      'mousehole_last_mam_contact{result="rejected"} 1\n',
+    );
+  });
+});
+
 describe("GET / content negotiation", () => {
   const { app } = makeTestContext();
 

@@ -9,6 +9,7 @@ import { toErrorResponseArgs } from "#backend/error.ts";
 import { handlePutCookie } from "#backend/handlers/cookie.ts";
 import { handleGetHealth } from "#backend/handlers/health.ts";
 import { handlePostLogin } from "#backend/handlers/login.ts";
+import { handleGetMetrics } from "#backend/handlers/metrics.ts";
 import { handleGetState } from "#backend/handlers/state.ts";
 import { handlePostUpdate } from "#backend/handlers/updates.ts";
 import {
@@ -124,6 +125,13 @@ export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
   );
 
   app.get(healthEndpointPath, async (c) => c.json(await handleGetHealth(ctx)));
+
+  app.get("/metrics", async (c) =>
+    c.body(await handleGetMetrics(ctx), 200, {
+      "Content-Type": "text/plain; version=0.0.4; charset=utf-8",
+      "Cache-Control": "no-store",
+    }),
+  );
 
   app.get("/events", host, auth, origin, (c) => {
     const sessionId = extractSessionId(c.req.raw) ?? "";
