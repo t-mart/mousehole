@@ -11,13 +11,14 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun check:fmt
       - run: bun check:types
       - run: bun check:lint
       - run: bun check:test
+      - run: bun run build
 
       # Informational only for now — failures here must not fail the build.
       - run: bun fallow:dead-code
