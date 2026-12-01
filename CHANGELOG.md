@@ -7,6 +7,8 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 
 ### Added
 
+- `license`: Add the MIT license. Closes
+  [#179](https://github.com/t-mart/mousehole/issues/179).
 - `ui`: Show recent host IP and AS changes in the web UI. Closes
   [#159](https://github.com/t-mart/mousehole/issues/159).
 - `api`: Add public `GET /metrics` with the last MAM contact result and time as

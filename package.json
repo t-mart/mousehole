@@ -2,6 +2,7 @@
   "name": "mousehole",
   "version": "0.5.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "main": "src/index.ts",
   "module": "src/index.ts",

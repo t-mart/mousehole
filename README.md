@@ -218,6 +218,11 @@ work, maintained on a best-effort basis.
 - [Docker Hub image](https://hub.docker.com/r/tmmrtn/mousehole)
 - [Forum post](https://www.myanonamouse.net/f/t/84712/p/p1013257)
 
+## License
+
+Mousehole uses the [MIT license](/LICENSE). Third-party assets retain the
+licenses in [Attribution](#attribution).
+
 ## Attribution
 
 - [Commissioner](https://github.com/kosbarts/Commissioner), Copyright 2019 The
