@@ -34,6 +34,9 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 
 ### Changed
 
+- `ui`: Link to MAM Security Settings for rejected sessions. Previously, error
+  help only linked to Mousehole documentation. Closes
+  [#167](https://github.com/t-mart/mousehole/issues/167).
 - `ui`: Put MAM error help inside the status card. Previously, it occupied a
   separate card. Closes [#168](https://github.com/t-mart/mousehole/issues/168).
 - `style`: Increase word spacing for Commissioner font in

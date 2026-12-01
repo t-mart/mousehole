@@ -47,6 +47,10 @@ export function MamResponse({
   const status = classify(state.lastMamContact);
   const showNeedHelp =
     state.hasCookie && (status === "rejected" || status === "throttled");
+  const showSecuritySettings =
+    showNeedHelp &&
+    state.lastMamContact?.reached &&
+    state.lastMamContact.ipUpdate?.httpStatus === 403;
 
   // The countdown rides along only when the dashboard is in its running state
   // and we have both endpoints of the wait: the last contact (`at`) and the
@@ -104,6 +108,19 @@ export function MamResponse({
           <Link href={docsUrl("mam-errors.md")} target="_blank">
             MAM error documentation
           </Link>
+          {showSecuritySettings && (
+            <>
+              {" "}
+              or{" "}
+              <Link
+                href="https://www.myanonamouse.net/preferences/index.php?view=security"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                MAM Security Settings
+              </Link>
+            </>
+          )}
           .
         </p>
       )}
