@@ -206,6 +206,9 @@ export function buildConfig(
      */
     stateDirPath: getEnv(env, "MOUSEHOLE_STATE_DIR_PATH") ?? DEFAULT_STATE_DIR,
 
+    /** Initial MAM cookie when no state file exists. */
+    seedCookie: resolveSecret(env, "MOUSEHOLE_SEED_COOKIE", readTextFileSync),
+
     /**
      * The number of seconds between automatic updates (contacts with MAM).
      *

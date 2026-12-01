@@ -5,11 +5,18 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 
 ## Unreleased
 
+### Added
+
+- `config`: `MOUSEHOLE_SEED_COOKIE` and its `_FILE` variant set the first MAM
+  cookie only when no state file exists. Previously, users set the first cookie
+  through the web UI or API. Now, that step is optional. Closes
+  [#181](https://github.com/t-mart/mousehole/issues/181).
+
 ### Fixed
 
 - `time`: Preserve recorded instants when server and browser timezone rules
-  differ (for example, Vancouver's permanent daylight saving time). This fixes
-  a blank web UI and failures reading saved state after timezone-data updates.
+  differ (for example, Vancouver's permanent daylight saving time). This fixes a
+  blank web UI and failures reading saved state after timezone-data updates.
 - `config`: `MOUSEHOLE_INSECURE_ALLOW_NO_AUTH` is now exclusive with
   (`MOUSEHOLE_AUTH_PASSWORD` or `MOUSEHOLE_AUTH_TOKEN`, including their `_FILE`
   forms). Mousehole now refuses to start if both are set. Previously, the

@@ -20,6 +20,7 @@ export type ContactSchedulerOptions = {
   /** Seconds between automatic contacts with MAM. */
   intervalSeconds: number;
   mamRequestTimeoutSeconds: number;
+  seedCookie?: string;
   stateFile: StateStore;
   /** Called after every persisted contact so dashboards re-pull GET /state. */
   notifyClients: () => void;
@@ -184,13 +185,25 @@ export function createContactScheduler(options: ContactSchedulerOptions) {
    * @returns the persisted state after the contact. Throws on an unexpected
    *   failure (e.g. a failed write) — an HTTP caller turns that into a 500.
    */
-  async function commitContact(newCookie?: string): Promise<State> {
+  async function commitContact(
+    newCookie?: string,
+    useSeedCookie = false,
+  ): Promise<State> {
     const release = await mutex.acquire();
     try {
       const diskState = await stateFile.readIfExists();
+      const seedCookie = useSeedCookie ? options.seedCookie : undefined;
+      if (seedCookie !== undefined) {
+        logger.info(
+          diskState === undefined
+            ? "MOUSEHOLE_SEED_COOKIE used because no state file exists."
+            : "MOUSEHOLE_SEED_COOKIE ignored because a state file exists.",
+        );
+      }
       const base =
         newCookie === undefined
-          ? diskState
+          ? (diskState ??
+            (seedCookie === undefined ? undefined : { cookie: seedCookie }))
           : { ...diskState, cookie: newCookie };
       const state = await contactMam(base);
       await stateFile.write(state);
@@ -203,11 +216,11 @@ export function createContactScheduler(options: ContactSchedulerOptions) {
   }
 
   return {
-    commitContact,
+    commitContact: (newCookie?: string) => commitContact(newCookie),
 
     /** Start the background loop: contact immediately, then on the interval. */
     start(): void {
-      commitContact().catch(handleBackgroundContactError);
+      commitContact(undefined, true).catch(handleBackgroundContactError);
       logger.info(
         `Background update task started, running on ${options.intervalSeconds} second interval`,
       );

@@ -168,6 +168,10 @@ You can trigger an immediate update from the web UI with **Update Now**.
   [Session Duration](/docs/security-guide.md#session-duration).
 - `MOUSEHOLE_STATE_DIR_PATH`: _(Default `/var/lib/mousehole`)_ The directory
   where the service will store its internal data.
+- `MOUSEHOLE_SEED_COOKIE`: The first cookie to use when no state file exists, so
+  you do not have to interact with the web UI or API to get Mousehole working.
+  If the state file already exists, this value is ignored. Supports the
+  [`_FILE` variant](#docker-secrets).
 
 ### Docker Secrets
 
@@ -177,7 +181,8 @@ specify a file that contains it with the `_FILE` variant. This enables use of
 contents are whitespace-trimmed, and the `_FILE` variant takes precedence when
 both are set. If the file can't be read, Mousehole fails to start.
 
-Supported for `MOUSEHOLE_AUTH_PASSWORD` and `MOUSEHOLE_AUTH_TOKEN`:
+Supported for `MOUSEHOLE_AUTH_PASSWORD`, `MOUSEHOLE_AUTH_TOKEN`, and
+`MOUSEHOLE_SEED_COOKIE`:
 
 ```yaml
 services:
