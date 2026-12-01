@@ -7,9 +7,11 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 
 ### Added
 
-- `api`: `GET /config` reports whether authentication is enabled. Previously,
-  `/state`, `/cookie`, and `/updates` repeated this config value as `hasAuth`.
-  The web UI now reads `authEnabled` from `/config`. Closes
+- `api`: Add public `GET /metrics` with the last MAM contact result and time as
+  Prometheus gauges. Closes
+  [#197](https://github.com/t-mart/mousehole/issues/197).
+- `api`: new endpoint `GET /config` reports configuration for the web UI.
+  Previously, this configuration was awkwardly placed in `GET /state`. Closes
   [#169](https://github.com/t-mart/mousehole/issues/169).
 - `config`: `MOUSEHOLE_SEED_COOKIE` and its `_FILE` variant set the first MAM
   cookie only when no state file exists. Previously, users set the first cookie
@@ -19,8 +21,9 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 ### Fixed
 
 - `time`: Preserve recorded instants when server and browser timezone rules
-  differ (for example, Vancouver's permanent daylight saving time). This fixes a
-  blank web UI and failures reading saved state after timezone-data updates.
+  differ. This fixes a blank web UI and failures reading saved state after
+  timezone-data updates. Closes
+  [#192](https://github.com/t-mart/mousehole/issues/192).
 - `config`: `MOUSEHOLE_INSECURE_ALLOW_NO_AUTH` is now exclusive with
   (`MOUSEHOLE_AUTH_PASSWORD` or `MOUSEHOLE_AUTH_TOKEN`, including their `_FILE`
   forms). Mousehole now refuses to start if both are set. Previously, the

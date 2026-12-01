@@ -105,6 +105,12 @@ If you change the port on which Mousehole listens with the `MOUSEHOLE_PORT`
 environment variable, make sure to override the
 [healthcheck command](/Dockerfile) accordingly.
 
+### Prometheus metrics
+
+Scrape the `/metrics` endpoint for the last MAM contact result and time. Use
+these metrics for alerts and dashboards. See
+[API Documentation](/docs/API.md#get-metrics).
+
 ## How It Works
 
 On a schedule, Mousehole contacts MAM. If Mousehole has your cookie, it makes a

@@ -35,13 +35,16 @@ export type PublicState = {
 
 // ── classification ──────────────────────────────────────────────────────────
 
-export type ContactStatus =
-  | "ok" // reached, update applied or already in sync (200)
-  | "throttled" // reached, update quashed as too-recent (429)
-  | "rejected" // reached, MAM refused the cookie (403)
-  | "unreachable" // never got a response
-  | "no-cookie" // reached, but only a lookup (no cookie to update with)
-  | "pending"; // no contact has happened yet
+export const CONTACT_STATUSES = [
+  "ok", // reached, update applied or already in sync (200)
+  "throttled", // reached, update quashed as too-recent (429)
+  "rejected", // reached, MAM refused the cookie (403)
+  "unreachable", // never got a response
+  "no-cookie", // reached, but only a lookup (no cookie to update with)
+  "pending", // no contact has happened yet
+] as const;
+
+export type ContactStatus = (typeof CONTACT_STATUSES)[number];
 
 /**
  * The minimal contact shape `classify` reads — satisfied by both the wire

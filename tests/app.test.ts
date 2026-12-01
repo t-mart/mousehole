@@ -114,6 +114,55 @@ async function expectHealthResult(
   expect(await response.json()).toEqual({ lastMamContactResult: result });
 }
 
+describe("GET /metrics", () => {
+  test("serves the current result without auth or a MAM request", async () => {
+    const { app, store, writeSpy } = makeTestContext();
+    const readState = vi.spyOn(store, "readIfExists");
+
+    const response = await app.request("/metrics");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe(
+      "text/plain; version=0.0.4; charset=utf-8",
+    );
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const body = await response.text();
+    expect(body).toContain('mousehole_last_mam_contact{result="pending"} 1\n');
+    expect(body).not.toMatch(/^mousehole_last_mam_contact_timestamp_seconds /m);
+    expect(readState).toHaveBeenCalledTimes(1);
+    expect(writeSpy).not.toHaveBeenCalled();
+  });
+
+  test("reports a state read failure as an HTTP error", async () => {
+    const { app, store } = makeTestContext();
+    vi.spyOn(store, "readIfExists").mockRejectedValue(new Error("read failed"));
+
+    const response = await app.request("/metrics");
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get("content-type")).toContain("application/json");
+  });
+
+  test("reports a rejected MAM cookie after an update", async () => {
+    const mam = createMamTestServer({ outcome: "invalidSession" });
+    const { app, store } = makeTestContext({ fetchImpl: mam.fetchImpl });
+    const sessionCookie = await login(app);
+    await putMamCookie(app, sessionCookie);
+    const state = await store.readIfExists();
+    const contact = state?.lastMamContact;
+    if (!contact) throw new Error("MAM contact was not saved");
+
+    const response = await app.request("/metrics");
+
+    expect(response.status).toBe(200);
+    const body = await response.text();
+    expect(body).toContain('mousehole_last_mam_contact{result="rejected"} 1\n');
+    expect(body).toContain(
+      `mousehole_last_mam_contact_timestamp_seconds ${contact.at.epochMilliseconds / 1000}\n`,
+    );
+  });
+});
+
 describe("GET / content negotiation", () => {
   const { app } = makeTestContext();
 
