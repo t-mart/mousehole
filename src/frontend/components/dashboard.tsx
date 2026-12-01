@@ -35,6 +35,7 @@ export function Dashboard({
   authEnabled: boolean;
 }) {
   const [userWantsCookieInput, setUserWantsCookieInput] = useState(false);
+  const [ipHistoryOpen, setIpHistoryOpen] = useState(false);
   useServerEvents();
   const { mutate: update, isPending: isUpdatePending } = useUpdate();
   const { mutate: logout, isPending: isLogoutPending } = useLogout();
@@ -48,7 +49,12 @@ export function Dashboard({
 
   return (
     <AnimatePresence mode="popLayout">
-      <MamResponse key={state.nextContactAt ?? "mam-response"} state={state} />
+      <MamResponse
+        key={state.nextContactAt ?? "mam-response"}
+        state={state}
+        ipHistoryOpen={ipHistoryOpen}
+        onIpHistoryOpenChange={setIpHistoryOpen}
+      />
 
       {showNeedHelp && <NeedHelp key="need-help" />}
 

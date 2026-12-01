@@ -5,10 +5,14 @@ import { getNowZdt } from "#shared/time.ts";
 import { toErrorResponseArgs } from "./error.ts";
 import type { FetchLike } from "./external-api/fetch.ts";
 import { getHostInfo, type HostInfo } from "./external-api/host-info.ts";
-import { updateMamIp, type MamUpdateResult } from "./external-api/mam.ts";
+import { updateMamIp } from "./external-api/mam.ts";
 import { logger } from "./logger.ts";
 import { Mutex } from "./mutex.ts";
-import { type MamContact, type State } from "./state/serde.ts";
+import {
+  type MamContact,
+  type NetworkObservation,
+  type State,
+} from "./state/serde.ts";
 import type { StateStore } from "./state/store.ts";
 
 type BackgroundTask = {
@@ -36,30 +40,38 @@ function handleBackgroundContactError(error: unknown) {
   logger.error(error);
 }
 
-function logIPASNChange(
-  prevState: State | undefined,
-  mamUpdateResult: MamUpdateResult,
-) {
-  const prevIp = prevState?.lastMamContact?.reached
-    ? prevState.lastMamContact.ip
-    : undefined;
-  const newIp = mamUpdateResult.ip;
+const MAX_HISTORY = 5;
 
-  const prevAsn = prevState?.lastMamContact?.reached
-    ? prevState.lastMamContact.asn
-    : undefined;
-  const newAsn = mamUpdateResult.asn;
+function knownHistory(
+  state: State | undefined,
+): NetworkObservation[] | undefined {
+  if (state?.history?.length) return state.history;
+  const contact = state?.lastMamContact;
+  return contact?.reached
+    ? [{ at: contact.at, ip: contact.ip, asn: contact.asn, as: contact.as }]
+    : state?.history;
+}
 
-  const ipChanged = prevIp !== undefined && prevIp !== newIp;
-  const asnChanged = prevAsn !== undefined && prevAsn !== newAsn;
-  if (!ipChanged && !asnChanged) return;
+function recordObservation(
+  state: State | undefined,
+  observed: HostInfo,
+  at: Temporal.ZonedDateTime,
+): NetworkObservation[] {
+  const history = knownHistory(state) ?? [];
+  const previous = history.at(-1);
+  const ipChanged = previous?.ip !== observed.ip;
+  const asnChanged = previous?.asn !== observed.asn;
+  if (previous && !ipChanged && !asnChanged) return history.slice(-MAX_HISTORY);
 
-  const changes = [
-    ipChanged ? `IP ${prevIp} -> ${newIp}` : undefined,
-    asnChanged ? `ASN ${prevAsn} -> ${newAsn}` : undefined,
-  ].filter((change) => change !== undefined);
+  if (previous) {
+    const changes = [
+      ipChanged ? `IP ${previous.ip} -> ${observed.ip}` : undefined,
+      asnChanged ? `ASN ${previous.asn} -> ${observed.asn}` : undefined,
+    ].filter((change) => change !== undefined);
+    logger.info(`Network change: ${changes.join(", ")}`);
+  }
 
-  logger.info(`Network change: ${changes.join(", ")}`);
+  return [...history, { at, ...observed }].slice(-MAX_HISTORY);
 }
 
 /**
@@ -98,11 +110,12 @@ export function createContactScheduler(options: ContactSchedulerOptions) {
             asn: host.asn,
             as: host.as,
           },
+          history: recordObservation(prevState, host, getNowZdt()),
         };
       }
 
       const result = await updateMamIp(cookie, fetchOptions);
-      logIPASNChange(prevState, result);
+      const history = recordObservation(prevState, result, getNowZdt());
       if (result.success) {
         logger.info(`MAM update: ${result.msg}`);
       } else {
@@ -126,6 +139,7 @@ export function createContactScheduler(options: ContactSchedulerOptions) {
       return {
         cookie: result.rotatedCookie ?? cookie,
         lastMamContact: contact,
+        history,
       };
     } catch (error) {
       const { type, message } = toErrorResponseArgs(error).body;
@@ -133,6 +147,7 @@ export function createContactScheduler(options: ContactSchedulerOptions) {
       return {
         cookie,
         lastMamContact: { at, reached: false, error: { type, message } },
+        history: knownHistory(prevState),
       };
     }
   }

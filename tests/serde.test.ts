@@ -22,6 +22,15 @@ const contact: MamContact = {
 const state: State = {
   cookie: "secret-cookie",
   lastMamContact: contact,
+  history: [
+    {
+      at: Temporal.ZonedDateTime.from("2025-06-20T10:00:00+00:00[UTC]"),
+      ip: "9.9.9.9",
+      asn: 999,
+      as: "OldAS",
+    },
+    { at, ip: contact.ip, asn: contact.asn, as: contact.as },
+  ],
 };
 
 describe("serialize / deserialize", () => {
@@ -34,6 +43,18 @@ describe("serialize / deserialize", () => {
     const serialized = serializeState(state);
     expect(serialized.version).toBe(2);
     expect(serialized.cookie).toBe("secret-cookie");
+  });
+
+  test("round-trips history and reads states without it", () => {
+    const serialized = serializeState(state);
+    expect(serialized.history?.map((entry) => entry.ip)).toEqual([
+      "9.9.9.9",
+      "1.2.3.4",
+    ]);
+    expect(deserializeState(serialized).history).toEqual(state.history);
+
+    delete serialized.history;
+    expect(deserializeState(serialized).history).toBeUndefined();
   });
 
   test.each([
@@ -70,6 +91,10 @@ describe("toPublicState", () => {
     expect(JSON.stringify(pub)).not.toContain("secret-cookie");
     expect("hasAuth" in pub).toBe(false);
     expect(pub.lastMamContact).toBeDefined();
+    expect(pub.history?.map((entry) => entry.ip)).toEqual([
+      "9.9.9.9",
+      "1.2.3.4",
+    ]);
   });
 
   test("reports no cookie and no contact without state", () => {
