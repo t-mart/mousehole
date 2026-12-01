@@ -88,3 +88,42 @@ describe("MamResponse timestamps", () => {
     expect(html).toContain("Times show when Mousehole observed each address.");
   });
 });
+
+describe("MamResponse help", () => {
+  test.each([
+    { httpStatus: 200, hasCookie: true, showHelp: false },
+    { httpStatus: 403, hasCookie: true, showHelp: true },
+    { httpStatus: 429, hasCookie: true, showHelp: true },
+    { httpStatus: 429, hasCookie: false, showHelp: false },
+  ])(
+    "sets help for $httpStatus with cookie=$hasCookie",
+    ({ httpStatus, hasCookie, showHelp }) => {
+      const state: PublicState = {
+        hasCookie,
+        lastMamContact: {
+          at: "2025-01-01T00:00:00+00:00[UTC]",
+          reached: true,
+          ip: "192.0.2.1",
+          asn: 64_495,
+          as: "TestAS",
+          ipUpdate: {
+            success: httpStatus === 200,
+            msg: "MAM response",
+            httpStatus,
+          },
+        },
+      };
+      const html = renderToStaticMarkup(
+        createElement(MamResponse, {
+          state,
+          ipHistoryOpen: false,
+          onIpHistoryOpenChange: vi.fn(),
+        }),
+      );
+
+      expect(html.includes("Need help? Check the")).toBe(showHelp);
+      expect(html.includes("docs/mam-errors.md")).toBe(showHelp);
+      if (!hasCookie) expect(html).toContain("No cookie set");
+    },
+  );
+});
