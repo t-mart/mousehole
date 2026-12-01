@@ -53,6 +53,50 @@ describe("MOUSEHOLE_STATE_DIR_PATH", () => {
   });
 });
 
+describe("MOUSEHOLE_SEED_COOKIE", () => {
+  test("trims the environment value", () => {
+    expect(
+      buildConfig({ MOUSEHOLE_SEED_COOKIE: "  mam-cookie  " }).seedCookie,
+    ).toBe("mam-cookie");
+  });
+
+  test("reads the file value in preference to the environment value", () => {
+    const config = buildConfig(
+      {
+        MOUSEHOLE_SEED_COOKIE: "from-env",
+        MOUSEHOLE_SEED_COOKIE_FILE: "/run/secrets/mam-cookie",
+      },
+      (path) => {
+        expect(path).toBe("/run/secrets/mam-cookie");
+        return "  from-file\n";
+      },
+    );
+    expect(config.seedCookie).toBe("from-file");
+  });
+
+  test("treats an empty file as no seed", () => {
+    const config = buildConfig(
+      {
+        MOUSEHOLE_SEED_COOKIE: "from-env",
+        MOUSEHOLE_SEED_COOKIE_FILE: "/run/secrets/mam-cookie",
+      },
+      () => "  \n",
+    );
+    expect(config.seedCookie).toBeUndefined();
+  });
+
+  test("names an unreadable file", () => {
+    expect(() =>
+      buildConfig(
+        { MOUSEHOLE_SEED_COOKIE_FILE: "/run/secrets/missing" },
+        () => {
+          throw new Error("ENOENT");
+        },
+      ),
+    ).toThrow("MOUSEHOLE_SEED_COOKIE_FILE");
+  });
+});
+
 // A hermetic stand-in for the file reader buildConfig injects for `*_FILE`
 // secrets: serves the given path→contents map, and throws ENOENT like the real
 // reader for anything else.

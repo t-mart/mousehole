@@ -43,6 +43,7 @@ export function createAppContext(
   const contacts = createContactScheduler({
     intervalSeconds: config.updateIntervalSeconds,
     mamRequestTimeoutSeconds: config.mamRequestTimeoutSeconds,
+    seedCookie: config.seedCookie,
     stateFile,
     notifyClients: () => sse.notify(),
     fetchImpl: overrides.fetchImpl,
