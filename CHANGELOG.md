@@ -7,11 +7,13 @@ about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
 
 ### Added
 
+- `security`: Add an optional reverse proxy secret header gate on requests.
+  Closes [#196](https://github.com/t-mart/mousehole/issues/196).
 - `license`: Add the MIT license. Closes
   [#179](https://github.com/t-mart/mousehole/issues/179).
 - `ui`: Show recent host IP and AS changes in the web UI. Closes
   [#159](https://github.com/t-mart/mousehole/issues/159).
-- `api`: Add public `GET /metrics` with the last MAM contact result and time as
+- `api`: Add `GET /metrics` with the last MAM contact result and time as
   Prometheus gauges. Closes
   [#197](https://github.com/t-mart/mousehole/issues/197).
 - `api`: new endpoint `GET /config` reports configuration for the web UI.

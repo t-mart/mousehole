@@ -124,6 +124,21 @@ function resolveSecret(
   return contents.trim() || undefined;
 }
 
+function resolveProxySecret(
+  env: NodeJS.ProcessEnv,
+  readTextFileSync: (filePath: string) => string,
+): string | undefined {
+  const secret = resolveSecret(env, "MOUSEHOLE_PROXY_SECRET", readTextFileSync);
+  if (
+    secret === undefined &&
+    (env.MOUSEHOLE_PROXY_SECRET !== undefined ||
+      env.MOUSEHOLE_PROXY_SECRET_FILE !== undefined)
+  ) {
+    throw new Error("MOUSEHOLE_PROXY_SECRET must not be empty.");
+  }
+  return secret;
+}
+
 function resolveAuthConfig(
   env: NodeJS.ProcessEnv,
   readTextFileSync: (filePath: string) => string,
@@ -145,7 +160,7 @@ function resolveAuthConfig(
         ? "MOUSEHOLE_AUTH_TOKEN"
         : "MOUSEHOLE_AUTH_PASSWORD";
     throw new Error(
-      `MOUSEHOLE_INSECURE_ALLOW_NO_AUTH=true cannot be combined with ${credential}: turning off authentication and configuring a credential are mutually exclusive. Unset one of them.`,
+      `MOUSEHOLE_INSECURE_ALLOW_NO_AUTH=true cannot be combined with ${credential}: browser and API authentication are disabled. Unset one of them.`,
     );
   }
 
@@ -265,6 +280,8 @@ export function buildConfig(
      * Authentication configuration, derived from environment variables.
      */
     auth: resolveAuthConfig(env, readTextFileSync),
+
+    proxySecret: resolveProxySecret(env, readTextFileSync),
 
     /**
      * Allowlist of Host header values that Mousehole will accept.

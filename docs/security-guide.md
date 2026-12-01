@@ -12,6 +12,7 @@ in which you should use them.
 - [Cookie Storage](#cookie-storage)
 - [Port Binding](#port-binding)
 - [Authentication](#authentication)
+- [Reverse Proxy Secret](#reverse-proxy-secret)
 - [Host Allowlist](#host-allowlist)
 - [Origin Allowlist](#origin-allowlist)
 - [HTTPS-Only Cookies](#https-only-cookies)
@@ -142,15 +143,41 @@ Both credentials support a `_FILE` environment variable form that reads the
 value from a file (for example a Docker secret under `/run/secrets/`) instead of
 an environment variable. See [Docker Secrets](/README.md#docker-secrets).
 
-To disable all authentication (not recommended outside of a trusted localhost
-setup), set environment variable `MOUSEHOLE_INSECURE_ALLOW_NO_AUTH=true`.
+To disable built-in user authentication, set
+`MOUSEHOLE_INSECURE_ALLOW_NO_AUTH=true`. Use this option only on a trusted
+network unless you configure a [reverse proxy secret](#reverse-proxy-secret).
 
 > [!NOTE]
 >
 > `MOUSEHOLE_INSECURE_ALLOW_NO_AUTH` is mutually exclusive with the credential
 > variables. If you set it to `true` while `MOUSEHOLE_AUTH_PASSWORD` or
 > `MOUSEHOLE_AUTH_TOKEN` (or their `_FILE` forms) is also set, Mousehole refuses
-> to start. Choose one: configure a credential, or turn authentication off.
+> to start.
+
+## Reverse Proxy Secret
+
+Set `MOUSEHOLE_PROXY_SECRET` to require a secret from your reverse proxy on
+every HTTP request. This gate protects `/web`, `/health`, `/metrics`, and the
+API. Mousehole refuses requests without the `Mousehole-Proxy-Secret` header or
+with a wrong value.
+
+This feature is useful if you would like to handle authentication at the proxy
+level instead of or in addition to Mousehole's built-in authentication
+mechanisms.
+
+For example if `MOUSEHOLE_PROXY_SECRET` is set to `my-secret`, you must supply
+this value via the `Mousehole-Proxy-Secret` header on every request.
+
+```http
+GET /web HTTP/1.1
+Host: mousehole.myhomelab.lan
+Mousehole-Proxy-Secret: my-secret
+
+...
+```
+
+The `_FILE` variant reads the secret from a file. See
+[Docker Secrets](/README.md#docker-secrets).
 
 ## Host Allowlist
 

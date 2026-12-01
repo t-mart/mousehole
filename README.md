@@ -166,6 +166,10 @@ You can trigger an immediate update from the web UI with **Update Now**.
   [API endpoints](/docs/API.md). Supports the
   [`_FILE` variant](#docker-secrets). See
   [Authentication](/docs/security-guide.md#authentication).
+- `MOUSEHOLE_PROXY_SECRET`: Require the `Mousehole-Proxy-Secret` header on every
+  request. A reverse proxy adds this secret after it authorizes the user.
+  Supports the [`_FILE` variant](#docker-secrets). See
+  [Reverse Proxy Secret](/docs/security-guide.md#reverse-proxy-secret).
 - `MOUSEHOLE_MAM_REQUEST_TIMEOUT_SECONDS`: _(Default `10`)_ How long to wait for
   a response from MAM before aborting the request. Can prevent Mousehole from
   waiting too long in certain situations (e.g. before the VPN is up).
@@ -187,8 +191,8 @@ specify a file that contains it with the `_FILE` variant. This enables use of
 contents are whitespace-trimmed, and the `_FILE` variant takes precedence when
 both are set. If the file can't be read, Mousehole fails to start.
 
-Supported for `MOUSEHOLE_AUTH_PASSWORD`, `MOUSEHOLE_AUTH_TOKEN`, and
-`MOUSEHOLE_SEED_COOKIE`:
+Supported for `MOUSEHOLE_AUTH_PASSWORD`, `MOUSEHOLE_AUTH_TOKEN`,
+`MOUSEHOLE_PROXY_SECRET`, and `MOUSEHOLE_SEED_COOKIE`:
 
 ```yaml
 services:

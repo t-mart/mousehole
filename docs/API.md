@@ -18,8 +18,12 @@ Example with curl:
 curl -H "Authorization: Bearer mytoken" http://localhost:5010/state
 ```
 
-A request with a missing or invalid credential is rejected with `401` and a
-`WWW-Authenticate` header (see [Errors](#errors)).
+A protected route rejects a missing or invalid user credential with `401` and
+a `WWW-Authenticate` header (see [Errors](#errors)).
+
+If `MOUSEHOLE_PROXY_SECRET` is set, every request also needs the
+`Mousehole-Proxy-Secret` header. The reverse proxy adds it after it authorizes
+the user. See [Reverse Proxy Secret](/docs/security-guide.md#reverse-proxy-secret).
 
 ## State shape
 
@@ -102,8 +106,9 @@ non-2xx status with this envelope:
 | `type`                    | Status | When                                                            |
 | ------------------------- | ------ | --------------------------------------------------------------- |
 | `host-not-allowed`        | 403    | `Host` header missing or not in `MOUSEHOLE_ALLOWED_HOSTS`       |
+| `proxy-secret-required`   | 403    | proxy secret header missing or invalid                          |
 | `authentication-required` | 401    | missing or invalid token/session                                |
-| `auth-not-configured`     | 500    | no `MOUSEHOLE_AUTH_*` credential is set                         |
+| `auth-not-configured`     | 500    | no user auth, proxy secret, or explicit opt-out is set          |
 | `origin-not-allowed`      | 403    | disallowed cross-origin browser request (waived for token auth) |
 | `unsupported-media-type`  | 415    | request body without `Content-Type: application/json`           |
 | `payload-too-large`       | 413    | request body over 8 KiB                                         |
@@ -116,9 +121,10 @@ non-2xx status with this envelope:
 | `not-found`               | 404    | no matching route                                               |
 | `unhandled-error`         | 500    | any otherwise-unclassified server error                         |
 
-Boundary failures (`401`, `403`) can occur on any endpoint marked _Requires
-Auth_. The state-file `500`s can occur on any endpoint that reads or writes
-state (`GET /state`, `PUT /cookie`, `POST /updates`, `GET /health`).
+The proxy secret gate applies to every endpoint when configured. User
+authentication applies to endpoints marked _Requires Auth_. The state-file
+`500`s can occur on any endpoint that reads or writes state (`GET /state`,
+`PUT /cookie`, `POST /updates`, `GET /health`).
 
 ## `GET /state`
 
@@ -136,8 +142,9 @@ A pure read of the current state. Returns the [state shape](#state-shape).
 
 Requires Auth?: No
 
-Returns `{ "authEnabled": true }` when authentication is configured. Returns
-`{ "authEnabled": false }` when authentication is disabled.
+Returns `{ "authEnabled": true }` when built-in user authentication is
+configured. Returns `{ "authEnabled": false }` when only the proxy secret is
+configured or user authentication is disabled.
 
 The Host allowlist still applies. A disallowed Host receives `403`.
 
@@ -190,12 +197,12 @@ is `200` with the outcome in `lastMamContact`.
 Requires Auth?: No
 
 Answers with `200` if the server is up and able to read its persisted state.
-Therefore, you can infer _liveness_ from the status code. This may be suitable
-for container orchestrators looking to know if the container should be
-restarted.
+If the proxy secret is active, the caller must send the secret.
+Therefore, you can infer _liveness_ from `200`. Container orchestrators can
+use this status to decide when to restart the container.
 
-To facilitate monitoring, the body reports a state-like response, but it is
-reduced because this endpoint does not require authorization.
+The body reports a reduced state response because this endpoint does not
+require built-in user authentication.
 
 ```jsonc
 { "lastMamContactResult": "ok" }       // synced

@@ -16,7 +16,9 @@ import {
   hostAllowed,
   originAllowed,
   requireAuth,
+  requireProxySecret,
   requireJsonBody,
+  PROXY_SECRET_HEADER,
 } from "#backend/http-boundary.ts";
 import { logger } from "#backend/logger.ts";
 import { extractSessionId } from "#backend/session.ts";
@@ -43,14 +45,17 @@ export type WebMount =
  * @param webMount - how to serve the frontend under /web, if at all.
  */
 export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
-  // The boundary middlewares, bound once to this context's config. Each route
-  // below lists its requirements varargs-style in host → auth → origin → json
-  // order; the first failing check logs and responds (see http-boundary.ts).
   const host = hostAllowed(ctx.config.allowedHosts);
-  const auth = requireAuth(ctx.config.auth, ctx.sessions.isSessionValid);
+  const auth = requireAuth(
+    ctx.config.auth,
+    ctx.sessions.isSessionValid,
+    ctx.config.proxySecret !== undefined,
+  );
   const origin = originAllowed(ctx.config.allowedOrigins);
 
   const app = new Hono();
+
+  app.use(requireProxySecret(ctx.config.proxySecret));
 
   app.use(async (c, next) => {
     await next();
@@ -161,8 +166,10 @@ export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
       // Vite serves the page at the trailing-slash base (/web/).
       const path = pathname === "/web" ? "/web/" : pathname;
       try {
+        const headers = new Headers(c.req.raw.headers);
+        headers.delete(PROXY_SECRET_HEADER);
         return await proxy(`${webMount.target}${path}${search}`, {
-          headers: c.req.header(),
+          headers,
         });
       } catch {
         return c.text(
