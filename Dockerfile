@@ -1,4 +1,4 @@
-FROM oven/bun:1-alpine AS base
+FROM oven/bun:1.4.5-alpine AS base
 
 # where dependencies are installed / the web UI is built
 ARG BUN_INSTALL_DIR=/temp/install

@@ -75,5 +75,6 @@
   },
   "peerDependencies": {
     "typescript": "^5.9.3"
-  }
+  },
+  "packageManager": "bun@1.4.5"
 }
