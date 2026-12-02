@@ -142,15 +142,18 @@ function CopyableIP({ ip }: Readonly<{ ip: string }>) {
 
   // Each copy restarts the "Copied!" window. Clear any pending reset first, or
   // an earlier press's timer fires mid-spam and flips the label back too soon.
-  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
+  useEffect(
+    () => () => {
+      if (resetTimerRef.current !== null) clearTimeout(resetTimerRef.current);
+    },
+    [],
   );
-  useEffect(() => () => clearTimeout(resetTimerRef.current), []);
 
   function copy() {
     void navigator.clipboard.writeText(ip).then(() => {
       setCopied(true);
-      clearTimeout(resetTimerRef.current);
+      if (resetTimerRef.current !== null) clearTimeout(resetTimerRef.current);
       resetTimerRef.current = setTimeout(() => setCopied(false), 2000);
     });
   }
