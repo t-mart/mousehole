@@ -3,7 +3,7 @@
 staged=$(git diff --cached --name-only --diff-filter=ACM)
 if [ -n "$staged" ]; then
   echo "[pre-commit] Running oxfmt on staged files..."
-  echo "$staged" | xargs bunx oxfmt
+  echo "$staged" | xargs bunx oxfmt --no-error-on-unmatched-pattern
   echo "$staged" | xargs git add
 fi
 
