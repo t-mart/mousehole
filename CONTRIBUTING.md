@@ -149,7 +149,7 @@ happens, update them.
 
 ## Changelog
 
-The changelog lists changes to the project in a user-facing way (moreso than the
+The [changelog](/CHANGELOG.md) lists changes to the project in a user-facing way (moreso than the
 commit history). [Keep a changelog](https://keepachangelog.com/en/1.1.0/) is
 used as a guide.
 
