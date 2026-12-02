@@ -1,7 +1,7 @@
 # Changelog
 
 This document lists the changes made to Mousehole in each version. See more
-about how to read this document in [CONTRIBUTING.md](/CONTRIBUTING.md).
+about this document in [CONTRIBUTING.md](/CONTRIBUTING.md#changelog).
 
 ## Unreleased
 
