@@ -18,12 +18,13 @@ Example with curl:
 curl -H "Authorization: Bearer mytoken" http://localhost:5010/state
 ```
 
-A protected route rejects a missing or invalid user credential with `401` and
-a `WWW-Authenticate` header (see [Errors](#errors)).
+A protected route rejects a missing or invalid user credential with `401` and a
+`WWW-Authenticate` header (see [Errors](#errors)).
 
 If `MOUSEHOLE_PROXY_SECRET` is set, every request also needs the
 `Mousehole-Proxy-Secret` header. The reverse proxy adds it after it authorizes
-the user. See [Reverse Proxy Secret](/docs/security-guide.md#reverse-proxy-secret).
+the user. See
+[Reverse Proxy Secret](/docs/security-guide.md#reverse-proxy-secret).
 
 ## State shape
 
@@ -196,13 +197,13 @@ is `200` with the outcome in `lastMamContact`.
 
 Requires Auth?: No
 
-Answers with `200` if the server is up and able to read its persisted state.
-If the proxy secret is active, the caller must send the secret.
-Therefore, you can infer _liveness_ from `200`. Container orchestrators can
-use this status to decide when to restart the container.
+Answers with `200` if the server is up and able to read its persisted state. If
+the proxy secret is active, the caller must send the secret. Therefore, you can
+infer _liveness_ from `200`. Container orchestrators can use this status to
+decide when to restart the container.
 
-The body reports a reduced state response because this endpoint does not
-require built-in user authentication.
+The body reports a reduced state response because this endpoint does not require
+built-in user authentication.
 
 ```jsonc
 { "lastMamContactResult": "ok" }       // synced
@@ -229,9 +230,12 @@ Those are a few illustrative values; the table below lists the complete set.
 
 Requires Auth?: No
 
-Returns Prometheus text gauges for the last MAM contact result and time. The six
-result labels match the [health result](#get-health). Exactly one result has
-value `1`; all other results have value `0`.
+Returns Prometheus text gauges for the last MAM contact result and time.
+
+- Result: The six result labels match the [health result](#get-health). Exactly
+  one result has value `1`; all other results have value `0`.
+- Time: The timestamp in Unix seconds. Before the first contact, the timestamp
+  has no sample.
 
 ```text
 # HELP mousehole_last_mam_contact Result of the most recent MAM contact (1 if selected, else 0).
@@ -246,9 +250,6 @@ mousehole_last_mam_contact{result="pending"} 0
 # TYPE mousehole_last_mam_contact_timestamp_seconds gauge
 mousehole_last_mam_contact_timestamp_seconds 1750512410.536
 ```
-
-The timestamp uses Unix seconds. Before the first contact, the timestamp has no
-sample.
 
 This endpoint can be used in dashboards and alerts. Alerts may wish to trigger
 on `mousehole_last_mam_contact{result="rejected"} == 1` or if
