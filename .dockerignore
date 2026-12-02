@@ -6,7 +6,6 @@ Dockerfile*
 docs
 contrib
 CONTRIBUTING.md
-components.json
 CHANGELOG.md
 README.md
 LICENSE
