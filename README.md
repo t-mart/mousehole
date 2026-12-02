@@ -166,9 +166,12 @@ You can trigger an immediate update from the web UI with **Update Now**.
   [API endpoints](/docs/API.md). Supports the
   [`_FILE` variant](#docker-secrets). See
   [Authentication](/docs/security-guide.md#authentication).
-- `MOUSEHOLE_PROXY_SECRET`: Require the `Mousehole-Proxy-Secret` header on every
-  request. A reverse proxy adds this secret after it authorizes the user.
-  Supports the [`_FILE` variant](#docker-secrets). See
+- `MOUSEHOLE_PROXY_SECRET`: _(Default unset)_ The value of the
+  `Mousehole-Proxy-Secret` header required on every request. Incorrect or
+  missing headers return a `403 Forbidden`. If this value is unset, the header
+  is not required. Use this if you want to add or replace Mousehole
+  authentication with reverse proxy authentication. Supports the
+  [`_FILE` variant](#docker-secrets). See
   [Reverse Proxy Secret](/docs/security-guide.md#reverse-proxy-secret).
 - `MOUSEHOLE_MAM_REQUEST_TIMEOUT_SECONDS`: _(Default `10`)_ How long to wait for
   a response from MAM before aborting the request. Can prevent Mousehole from

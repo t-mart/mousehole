@@ -157,13 +157,13 @@ network unless you configure a [reverse proxy secret](#reverse-proxy-secret).
 ## Reverse Proxy Secret
 
 Set `MOUSEHOLE_PROXY_SECRET` to require a secret from your reverse proxy on
-every HTTP request. This gate protects `/web`, `/health`, `/metrics`, and the
-API. Mousehole refuses requests without the `Mousehole-Proxy-Secret` header or
-with a wrong value.
+every HTTP request. This protects `/web`, `/health`, `/metrics`, and the API.
+Mousehole refuses requests without the `Mousehole-Proxy-Secret` header or with a
+wrong value return a `403 Forbidden`.
 
 This feature is useful if you would like to handle authentication at the proxy
 level instead of or in addition to Mousehole's built-in authentication
-mechanisms.
+mechanisms, such as `MOUSEHOLE_AUTH_PASSWORD` or `MOUSEHOLE_AUTH_TOKEN`.
 
 For example if `MOUSEHOLE_PROXY_SECRET` is set to `my-secret`, you must supply
 this value via the `Mousehole-Proxy-Secret` header on every request.
@@ -179,8 +179,9 @@ Mousehole-Proxy-Secret: my-secret
 The `_FILE` variant reads the secret from a file. See
 [Docker Secrets](/README.md#docker-secrets).
 
-The Docker image healthcheck sends this secret to `/health`. If you set
-`MOUSEHOLE_ALLOWED_HOSTS`, keep `localhost` in its allowlist for the healthcheck.
+The default Docker image healthcheck sends this secret to `/health`. If you set
+`MOUSEHOLE_ALLOWED_HOSTS`, keep `localhost` in its allowlist for the
+healthcheck.
 
 ## Host Allowlist
 
