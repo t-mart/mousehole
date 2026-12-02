@@ -232,10 +232,11 @@ Requires Auth?: No
 
 Returns Prometheus text gauges for the last MAM contact result and time.
 
-- Result: The six result labels match the [health result](#get-health). Exactly
-  one result has value `1`; all other results have value `0`.
-- Time: The timestamp in Unix seconds. Before the first contact, the timestamp
-  has no sample.
+- `mousehole_last_mam_contact`: The six result labels match the
+  [health result](#get-health). Exactly one result has value `1`; all other
+  results have value `0`.
+- `mousehole_last_mam_contact_timestamp_seconds`: The timestamp in Unix seconds.
+  Before the first contact, the timestamp has no sample.
 
 ```text
 # HELP mousehole_last_mam_contact Result of the most recent MAM contact (1 if selected, else 0).
@@ -252,7 +253,7 @@ mousehole_last_mam_contact_timestamp_seconds 1750512410.536
 ```
 
 This endpoint can be used in dashboards and alerts. Alerts may wish to trigger
-on `mousehole_last_mam_contact{result="rejected"} == 1` or if
+on `mousehole_last_mam_contact{result="ok"} == 0` or if
 `mousehole_last_mam_contact_timestamp_seconds` is too old.
 
 Remember that a previous `ok` result does not guarantee the cookie is still
