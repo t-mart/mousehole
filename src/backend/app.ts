@@ -4,6 +4,7 @@ import { bodyLimit } from "hono/body-limit";
 import { serveStatic } from "hono/bun";
 import { proxy } from "hono/proxy";
 
+import { webBaseFor } from "#backend/base-path.ts";
 import type { AppContext } from "#backend/context.ts";
 import { toErrorResponseArgs } from "#backend/error.ts";
 import { handlePutCookie } from "#backend/handlers/cookie.ts";
@@ -53,7 +54,11 @@ export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
   );
   const origin = originAllowed(ctx.config.allowedOrigins);
 
-  const app = new Hono();
+  // Every route is mounted under the configured prefix, "" being the origin
+  // root: Hono applies it to each registration on this instance, so no route
+  // template below names the mount.
+  const configuredBasePath = ctx.config.basePath;
+  const app = new Hono().basePath(configuredBasePath);
 
   app.use(requireProxySecret(ctx.config.proxySecret));
 
@@ -83,14 +88,27 @@ export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
 
   app.notFound((c) => c.json({ type: "not-found", message: "Not Found" }, 404));
 
-  app.get("/", (c) => {
+  // `/` sends a browser to the UI and anything else to the health endpoint.
+  // Both targets carry this deployment's prefix, and the UI's carries the
+  // trailing slash its relative asset and API URLs resolve against.
+  const rootHandler = (c: Context) => {
     const mediaType = accepts(c, {
       header: "Accept",
       supports: ["text/html", "application/json"],
       default: "text/html",
     });
-    return c.redirect(mediaType === "text/html" ? "/web" : healthEndpointPath);
-  });
+    return c.redirect(
+      mediaType === "text/html"
+        ? webBaseFor(configuredBasePath)
+        : `${configuredBasePath}${healthEndpointPath}`,
+    );
+  };
+  app.get("/", rootHandler);
+  // The `/` route registers as `<prefix>` behind a mount; the empty path
+  // registers as `<prefix>/`, so the mount root answers with or without its
+  // trailing slash. At the origin root the empty path registers as `/` again,
+  // where the registration above already answers.
+  app.get("", rootHandler);
 
   app.post("/login", host, origin, requireJsonBody, async (c) => {
     const result = await handlePostLogin(
@@ -160,11 +178,19 @@ export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
   });
 
   // The web UI. Not protected: the login page itself needs these assets.
+  //
+  // The UI is served from `<prefix>/web/` only. A document's relative URLs
+  // resolve against its own, so the slash-less form is a redirect rather than a
+  // second copy: served in place it would resolve the bundle's assets one
+  // directory too high.
+  app.get("/web", (c) => c.redirect(webBaseFor(configuredBasePath)));
+
   if (webMount?.mode === "vite-dev-server-proxy") {
     const proxyToVite = async (c: Context) => {
       const { pathname, search } = new URL(c.req.url);
-      // Vite serves the page at the trailing-slash base (/web/).
-      const path = pathname === "/web" ? "/web/" : pathname;
+      // Vite serves the UI from its own /web/ base, so the mount prefix has to
+      // be gone by the time the request reaches it.
+      const path = pathname.slice(configuredBasePath.length);
       try {
         const headers = new Headers(c.req.raw.headers);
         headers.delete(PROXY_SECRET_HEADER);
@@ -179,17 +205,27 @@ export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
         );
       }
     };
-    app.get("/web", proxyToVite);
+    // The redirect above answers /web; the wildcard answers /web/ and below.
     app.get("/web/*", proxyToVite);
   } else if (webMount?.mode === "serve-static") {
     app.use(
       "/web/*",
       serveStatic({
         root: webMount.root,
-        rewriteRequestPath: (requestPath) => requestPath.replace(/^\/web/, ""),
+        rewriteRequestPath: (requestPath) => {
+          // Strip the mount first, then the UI's own segment, in that order.
+          // serveStatic rejects "."/".." segments, "//", and backslashes in
+          // the decoded path before this runs, and a validated prefix carries
+          // none of them, so the remainder cannot climb out of `root`.
+          const withoutBase = configuredBasePath
+            ? requestPath.slice(configuredBasePath.length)
+            : requestPath;
+          return withoutBase.replace(/^\/web/, "");
+        },
       }),
     );
-    app.get("/web", serveStatic({ path: `${webMount.root}/index.html` }));
+    // serveStatic falls through when it finds no file, which leaves the request
+    // to the app's 404.
   }
 
   return app;

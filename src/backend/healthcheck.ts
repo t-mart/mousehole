@@ -1,3 +1,4 @@
+import { normalizeBasePath } from "./base-path.ts";
 import { resolveProxySecret } from "./config.ts";
 import { PROXY_SECRET_HEADER } from "./http-boundary.ts";
 
@@ -7,7 +8,11 @@ export function makeHealthcheckRequest(
 ): Request {
   const secret = resolveProxySecret(env, readTextFileSync);
   const port = env.MOUSEHOLE_PORT?.trim() || "5010";
-  return new Request(`http://localhost:${port}/health`, {
+  // The probe has to follow the mount, or a prefixed container is reported
+  // unhealthy for serving where it was told to. An unusable value stops the
+  // server at startup, so there is nothing for the probe to reach anyway.
+  const basePath = normalizeBasePath(env.MOUSEHOLE_BASE_PATH ?? "") ?? "";
+  return new Request(`http://localhost:${port}${basePath}/health`, {
     headers: secret ? { [PROXY_SECRET_HEADER]: secret } : undefined,
   });
 }
