@@ -105,6 +105,18 @@ If you change the port on which Mousehole listens with the `MOUSEHOLE_PORT`
 environment variable, make sure to override the
 [healthcheck command](/Dockerfile) accordingly.
 
+### MAM contact status
+
+`GET /health` reports that the process is up. `GET /health/contact` reports the
+last MAM contact in the HTTP status code, for a monitor that cannot read the
+JSON body. Status `400` and above means the contact needs attention. See
+[API Documentation](/docs/API.md#get-healthcontact).
+
+Keep the Docker healthcheck on `/health`. Beszel's HTTP monitor is one of the
+status-only checks: it counts `400` and above as down, and it cannot send a
+custom header. If `MOUSEHOLE_PROXY_SECRET` is set, point that monitor at the
+reverse proxy that adds `Mousehole-Proxy-Secret`.
+
 ### Prometheus metrics
 
 Scrape the `/metrics` endpoint for the last MAM contact result and time. Use

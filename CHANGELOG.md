@@ -5,6 +5,11 @@ about this document in [CONTRIBUTING.md](/CONTRIBUTING.md#changelog).
 
 ## Unreleased
 
+### Added
+
+- `api`: Add `GET /health/contact`. The HTTP status is the last MAM contact
+  result, for monitors that cannot read a JSON body. `GET /health` is unchanged.
+
 ## [v0.6.0](https://github.com/t-mart/mousehole/releases/tag/v0.6.0) - 2026-12-01
 
 ### Added

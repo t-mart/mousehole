@@ -125,7 +125,7 @@ non-2xx status with this envelope:
 The proxy secret gate applies to every endpoint when configured. User
 authentication applies to endpoints marked _Requires Auth_. The state-file
 `500`s can occur on any endpoint that reads or writes state (`GET /state`,
-`PUT /cookie`, `POST /updates`, `GET /health`).
+`PUT /cookie`, `POST /updates`, `GET /health`, `GET /health/contact`).
 
 ## `GET /state`
 
@@ -200,7 +200,9 @@ Requires Auth?: No
 Answers with `200` if the server is up and able to read its persisted state. If
 the proxy secret is active, the caller must send the secret. Therefore, you can
 infer _liveness_ from `200`. Container orchestrators can use this status to
-decide when to restart the container.
+decide when to restart the container. The contact result is only in the body.
+A monitor that can only see the status code should use
+[`GET /health/contact`](#get-healthcontact).
 
 The body reports a reduced state response because this endpoint does not require
 built-in user authentication.
@@ -225,6 +227,43 @@ Those are a few illustrative values; the table below lists the complete set.
 **Failure modes:**
 
 - `500` if state cannot be read
+
+## `GET /health/contact`
+
+Requires Auth?: No
+
+The same pure read as [`GET /health`](#get-health): the last persisted MAM
+contact, with no new contact attempt. The HTTP status _is_ the result, so a
+monitor that cannot read the JSON body can still tell a working contact from
+one that needs attention. Treat status `400` and above as down.
+
+Keep container healthchecks on `GET /health`. That endpoint stays `200` while
+the process can read its state, including when this one reports a contact that
+needs attention. Restarting the process does not fix a rejected cookie or a
+MAM outage.
+
+The body is the same reduced object as `GET /health`.
+
+| `lastMamContactResult` | Status | Monitor |
+| ---------------------- | ------ | ------- |
+| `ok`                   | 200    | up      |
+| `throttled`            | 202    | up      |
+| `pending`              | 503    | down    |
+| `unreachable`          | 502    | down    |
+| `no-cookie`            | 424    | down    |
+| `rejected`             | 422    | down    |
+
+`throttled` is `202`. MAM accepted the cookie and deferred the IP update for at
+most one hour, and Mousehole retries on its own. A status of `400` or above
+would mark that wait as a failure.
+
+`rejected` is `422`. A missing or wrong proxy secret already answers `403`
+before this handler runs.
+
+**Failure modes:**
+
+- `500` if state cannot be read
+- `403` if the proxy secret is active and the secret is missing or wrong
 
 ## `GET /metrics`
 
