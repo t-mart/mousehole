@@ -33,10 +33,9 @@ export function normalizeBasePath(value: string): string | undefined {
   const stripped = withLeadingSlash.replace(/\/+$/, "");
   if (stripped === "") return "";
 
-  // A double slash would read as an authority (a protocol-relative URL)
-  // wherever the prefix is interpolated.
-  if (stripped.includes("//")) return undefined;
-
+  // A `/` in the pattern splits segments, so an empty one — from a `//` —
+  // fails the whitelist alongside `.` and `..`. `//` is what would read as an
+  // authority wherever the prefix is interpolated.
   const segments = stripped.slice(1).split("/");
   const isUsable = segments.every(
     (segment) =>
