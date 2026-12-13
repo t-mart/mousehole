@@ -5,6 +5,8 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+import { WEB_BASE_URL } from "./src/shared/web-base-url.ts";
+
 // Prefer the environment (Docker build arg), fall back to git (local dev and
 // builds), else inline an empty string (the footer hides an absent hash).
 function resolveGitHash(): string {
@@ -16,12 +18,14 @@ function resolveGitHash(): string {
   }
 }
 
-export default defineConfig(() => {
+export default defineConfig(({ command }) => {
   return {
     root: path.resolve(import.meta.dirname, "src/frontend"),
-    // Everything Vite serves/builds lives under /web/ — the backend treats the
-    // prefix as "frontend assets" and everything else as its own.
-    base: "/web/",
+    // The build emits relative asset URLs, so the same bundle serves the origin
+    // root and any mount prefix: the document's own URL decides where they
+    // resolve. Dev keeps the absolute base, which is what the backend's dev
+    // proxy forwards to.
+    base: command === "build" ? "./" : WEB_BASE_URL,
     envDir: import.meta.dirname,
     // Don't wipe the backend's logs when both run under `bun dev`.
     clearScreen: false,

@@ -18,6 +18,14 @@ describe("Docker healthcheck request", () => {
     expect(request.headers.get("Mousehole-Proxy-Secret")).toBe("secret");
   });
 
+  test("follows the mount prefix", () => {
+    for (const value of ["/mousehole", "/mousehole/"]) {
+      const request = makeHealthcheckRequest({ MOUSEHOLE_BASE_PATH: value });
+
+      expect(request.url).toBe("http://localhost:5010/mousehole/health");
+    }
+  });
+
   test("reads the secret file before the environment value", () => {
     const request = makeHealthcheckRequest(
       {

@@ -173,14 +173,14 @@ describe("GET / content negotiation", () => {
       location: "/health",
     },
     {
-      name: "Accept: text/html redirects to /web",
+      name: "Accept: text/html redirects to the UI mount",
       accept: "text/html",
-      location: "/web",
+      location: "/web/",
     },
     {
-      name: "no Accept header redirects to /web",
+      name: "no Accept header redirects to the UI mount",
       accept: undefined,
-      location: "/web",
+      location: "/web/",
     },
   ])("$name", async ({ accept, location }) => {
     const response = await app.request(
@@ -557,7 +557,7 @@ describe("reverse proxy secret", () => {
       target: "http://localhost:5173",
     });
 
-    const response = await app.request("/web", {
+    const response = await app.request("/web/", {
       headers: { "Mousehole-Proxy-Secret": secret },
     });
 
