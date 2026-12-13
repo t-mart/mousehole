@@ -208,20 +208,18 @@ export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
     // The redirect above answers /web; the wildcard answers /web/ and below.
     app.get("/web/*", proxyToVite);
   } else if (webMount?.mode === "serve-static") {
+    // What the route below is mounted at, and so what every requestPath starts
+    // with; dropping it leaves the file's own path under `root`.
+    const uiMountPath = webBaseFor(configuredBasePath).slice(0, -1);
     app.use(
       "/web/*",
       serveStatic({
         root: webMount.root,
-        rewriteRequestPath: (requestPath) => {
-          // Strip the mount first, then the UI's own segment, in that order.
-          // serveStatic rejects "."/".." segments, "//", and backslashes in
-          // the decoded path before this runs, and a validated prefix carries
-          // none of them, so the remainder cannot climb out of `root`.
-          const withoutBase = configuredBasePath
-            ? requestPath.slice(configuredBasePath.length)
-            : requestPath;
-          return withoutBase.replace(/^\/web/, "");
-        },
+        // serveStatic rejects "."/".." segments, "//", and backslashes in the
+        // decoded path before this runs, and a validated prefix carries none of
+        // them, so the remainder cannot climb out of `root`.
+        rewriteRequestPath: (requestPath) =>
+          requestPath.slice(uiMountPath.length),
       }),
     );
     // serveStatic falls through when it finds no file, which leaves the request
