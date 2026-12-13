@@ -271,8 +271,8 @@ type RouteSpec = {
 };
 
 // The expected protection profile of every backend endpoint. /health,
-// and / are deliberately public (probes and the web entry redirect); /web
-// serves the login page's own assets.
+// /health/contact, and / are deliberately public (probes and the web entry
+// redirect); /web serves the login page's own assets.
 const routeSpecs: readonly RouteSpec[] = [
   {
     method: "POST",
@@ -462,6 +462,7 @@ describe("reverse proxy secret", () => {
     ["GET", "/state"],
     ["PUT", "/cookie"],
     ["GET", "/health"],
+    ["GET", "/health/contact"],
     ["GET", "/metrics"],
     ["GET", "/events"],
     ["GET", "/web"],
@@ -671,6 +672,111 @@ describe("public probes", () => {
   test("with no contact yet, /health answer 200 but report not-ok", async () => {
     const { app } = makeTestContext();
     await expectHealthResult(app, "pending");
+  });
+});
+
+describe("GET /health/contact", () => {
+  test("with no contact yet, answers 503 and does not contact MAM", async () => {
+    const { app, store, writeSpy } = makeTestContext();
+    const readState = vi.spyOn(store, "readIfExists");
+
+    const response = await app.request("/health/contact");
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ lastMamContactResult: "pending" });
+    expect(readState).toHaveBeenCalledTimes(1);
+    expect(writeSpy).not.toHaveBeenCalled();
+
+    const health = await app.request("/health");
+    expect(health.status).toBe(200);
+  });
+
+  test("a state read failure is 500", async () => {
+    const { app, store } = makeTestContext();
+    vi.spyOn(store, "readIfExists").mockRejectedValue(new Error("read failed"));
+
+    const response = await app.request("/health/contact");
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get("content-type")).toContain("application/json");
+  });
+
+  test.each<{
+    result: ContactStatus;
+    status: number;
+    outcome: MamUpdateOutcome;
+  }>([
+    { result: "ok", status: 200, outcome: "completed" },
+    { result: "throttled", status: 202, outcome: "lastChangeTooRecent" },
+    { result: "rejected", status: 422, outcome: "ipMismatch" },
+  ])(
+    "$result is HTTP $status, /health stays 200, and the probe does not contact MAM",
+    async ({ result, status, outcome }) => {
+      const mam = createMamTestServer({ outcome });
+      let fetches = 0;
+      const fetchImpl: FetchLike = (input, init) => {
+        fetches += 1;
+        return mam.fetchImpl(input, init);
+      };
+      const { app } = makeTestContext({ fetchImpl });
+      const cookie = await login(app);
+      const putResponse = await putMamCookie(app, cookie);
+      expect(putResponse.status).toBe(200);
+      const fetchesAfterContact = fetches;
+
+      const response = await app.request("/health/contact");
+
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ lastMamContactResult: result });
+      expect(fetches).toBe(fetchesAfterContact);
+
+      const health = await app.request("/health");
+      expect(health.status).toBe(200);
+      expect(await health.json()).toEqual({ lastMamContactResult: result });
+    },
+  );
+
+  test("no-cookie is HTTP 424 and the probe does not contact MAM", async () => {
+    const mam = createMamTestServer();
+    let fetches = 0;
+    const fetchImpl: FetchLike = (input, init) => {
+      fetches += 1;
+      return mam.fetchImpl(input, init);
+    };
+    const { app } = makeTestContext({ fetchImpl });
+    const cookie = await login(app);
+    const updates = await postUpdates(app, cookie);
+    expect(updates.status).toBe(200);
+    const fetchesAfterContact = fetches;
+
+    const response = await app.request("/health/contact");
+
+    expect(response.status).toBe(424);
+    expect(await response.json()).toEqual({
+      lastMamContactResult: "no-cookie",
+    });
+    expect(fetches).toBe(fetchesAfterContact);
+  });
+
+  test("unreachable is HTTP 502 and the probe does not contact MAM", async () => {
+    let fetches = 0;
+    const fetchImpl: FetchLike = () => {
+      fetches += 1;
+      return Promise.reject(new Error("connection refused"));
+    };
+    const { app } = makeTestContext({ fetchImpl });
+    const cookie = await login(app);
+    const updates = await postUpdates(app, cookie);
+    expect(updates.status).toBe(200);
+    const fetchesAfterContact = fetches;
+
+    const response = await app.request("/health/contact");
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      lastMamContactResult: "unreachable",
+    });
+    expect(fetches).toBe(fetchesAfterContact);
   });
 });
 
