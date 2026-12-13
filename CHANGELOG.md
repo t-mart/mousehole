@@ -5,6 +5,11 @@ about this document in [CONTRIBUTING.md](/CONTRIBUTING.md#changelog).
 
 ## Unreleased
 
+### Added
+
+- `api`: Add `GET /health/contact`. The HTTP status is the last MAM contact
+  result, for monitors that cannot read a JSON body. `GET /health` is unchanged.
+
 ### Fixed
 
 - `ui`: Hide the Host IP copy button when clipboard access is unavailable.

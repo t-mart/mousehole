@@ -7,7 +7,10 @@ import { proxy } from "hono/proxy";
 import type { AppContext } from "#backend/context.ts";
 import { toErrorResponseArgs } from "#backend/error.ts";
 import { handlePutCookie } from "#backend/handlers/cookie.ts";
-import { handleGetHealth } from "#backend/handlers/health.ts";
+import {
+  handleGetHealth,
+  httpStatusForContact,
+} from "#backend/handlers/health.ts";
 import { handlePostLogin } from "#backend/handlers/login.ts";
 import { handleGetMetrics } from "#backend/handlers/metrics.ts";
 import { handleGetState } from "#backend/handlers/state.ts";
@@ -130,6 +133,11 @@ export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
   );
 
   app.get(healthEndpointPath, async (c) => c.json(await handleGetHealth(ctx)));
+
+  app.get("/health/contact", async (c) => {
+    const body = await handleGetHealth(ctx);
+    return c.json(body, httpStatusForContact(body.lastMamContactResult));
+  });
 
   app.get("/metrics", async (c) =>
     c.body(await handleGetMetrics(ctx), 200, {

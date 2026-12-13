@@ -157,7 +157,8 @@ network unless you configure a [reverse proxy secret](#reverse-proxy-secret).
 ## Reverse Proxy Secret
 
 Set `MOUSEHOLE_PROXY_SECRET` to require a secret from your reverse proxy on
-every HTTP request. This protects `/web`, `/health`, `/metrics`, and the API.
+every HTTP request. This protects `/web`, `/health`, `/health/contact`,
+`/metrics`, and the API.
 Mousehole refuses requests without the `Mousehole-Proxy-Secret` header or with a
 wrong value return a `403 Forbidden`.
 
