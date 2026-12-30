@@ -131,3 +131,59 @@ describe("MamResponse help", () => {
     },
   );
 });
+
+describe("MamResponse copy IP button", () => {
+  const state: PublicState = {
+    hasCookie: true,
+    lastMamContact: {
+      at: "2025-01-01T00:00:00+00:00[UTC]",
+      reached: true,
+      ip: "192.0.2.1",
+      asn: 64_495,
+      as: "TestAS",
+    },
+  };
+
+  function renderWithHostIP() {
+    return renderToStaticMarkup(
+      createElement(MamResponse, {
+        state,
+        ipHistoryOpen: false,
+        onIpHistoryOpenChange: vi.fn(),
+      }),
+    );
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("shows the copy button when clipboard support is available", () => {
+    vi.stubGlobal("isSecureContext", true);
+    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn() } });
+
+    const html = renderWithHostIP();
+
+    expect(html).toContain('aria-label="Copy IP address"');
+  });
+
+  test("hides the copy button when the clipboard API is unavailable", () => {
+    vi.stubGlobal("isSecureContext", true);
+    vi.stubGlobal("navigator", {});
+
+    const html = renderWithHostIP();
+
+    expect(html).toContain("192.0.2.1");
+    expect(html).not.toContain("Copy IP address");
+  });
+
+  test("hides the copy button in an insecure context", () => {
+    vi.stubGlobal("isSecureContext", false);
+    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn() } });
+
+    const html = renderWithHostIP();
+
+    expect(html).toContain("192.0.2.1");
+    expect(html).not.toContain("Copy IP address");
+  });
+});

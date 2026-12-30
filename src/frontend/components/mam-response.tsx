@@ -133,9 +133,20 @@ export function MamResponse({
   );
 }
 
+function canCopyToClipboard() {
+  if (
+    typeof navigator === "undefined" ||
+    typeof navigator.clipboard?.writeText !== "function"
+  ) {
+    return false;
+  }
+  return globalThis.isSecureContext !== false;
+}
+
 function CopyableIP({ ip }: Readonly<{ ip: string }>) {
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
+  const canCopy = canCopyToClipboard();
   const copyText = copied ? "Copied!" : "Copy IP address";
 
   const anchorName = useDashedIdent("copy-ip");
@@ -163,72 +174,81 @@ function CopyableIP({ ip }: Readonly<{ ip: string }>) {
   // button. Show on hover/focus, hide on leave/blur/Escape. The tooltip is
   // aria-hidden (its text only echoes the button's label); the button's
   // aria-label names it, and a visually hidden live region announces "Copied!".
+  //
+  // The Clipboard API is unavailable in insecure contexts (e.g. plain HTTP), so
+  // only render the copy control when it can actually work. Otherwise the IP
+  // stays selectable without a button that throws when clicked.
   return (
     <span className="inline-flex items-center gap-2">
       <span className="font-mono">{ip}</span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={copy}
-        onPointerEnter={() => setOpen(true)}
-        onPointerLeave={() => setOpen(false)}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") setOpen(false);
-        }}
-        aria-label="Copy IP address"
-        style={{ anchorName }}
-        className={cn(copied && "text-success hover:text-success")}
-      >
-        <span className="grid place-items-center">
-          <AnimatePresence initial={false}>
-            <motion.span
-              key={copied ? "check" : "copy"}
-              {...bounceProps}
-              className="col-start-1 row-start-1"
-            >
-              {copied ? (
-                <Check className="size-4" />
-              ) : (
-                <Copy className="size-4" />
-              )}
-            </motion.span>
-          </AnimatePresence>
-        </span>
-      </Button>
-      <span role="status" className="sr-only">
-        {copied ? "Copied!" : ""}
-      </span>
-      <AnimatePresence mode="wait">
-        {open && (
-          <motion.div
-            key={copyText}
-            aria-hidden
-            {...bounceProps}
-            style={{
-              positionAnchor: anchorName,
-              position: "absolute",
-
-              // BUG: overflow is measured against the containing block, not the
-              // viewport; so, with flip-inline, the fallback always engages. I
-              // like the right-side toolip though, so we just omit fallback
-              // behavior and accept that it may clip on small screens.
-              //
-              // positionTryFallbacks: "flip-inline",
-
-              left: "calc(anchor(right) + 0.5rem)",
-              top: "anchor(center)",
-              translate: "0 -50%",
-              transformOrigin: "left center",
+      {canCopy && (
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={copy}
+            onPointerEnter={() => setOpen(true)}
+            onPointerLeave={() => setOpen(false)}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setOpen(false)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setOpen(false);
             }}
-            className="z-10 rounded-md bg-background px-2 py-1 text-sm font-normal whitespace-nowrap shadow-md"
+            aria-label="Copy IP address"
+            style={{ anchorName }}
+            className={cn(copied && "text-success hover:text-success")}
           >
-            {copyText}
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <span className="grid place-items-center">
+              <AnimatePresence initial={false}>
+                <motion.span
+                  key={copied ? "check" : "copy"}
+                  {...bounceProps}
+                  className="col-start-1 row-start-1"
+                >
+                  {copied ? (
+                    <Check className="size-4" />
+                  ) : (
+                    <Copy className="size-4" />
+                  )}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+          </Button>
+          <span role="status" className="sr-only">
+            {copied ? "Copied!" : ""}
+          </span>
+          <AnimatePresence mode="wait">
+            {open && (
+              <motion.div
+                key={copyText}
+                aria-hidden
+                {...bounceProps}
+                style={{
+                  positionAnchor: anchorName,
+                  position: "absolute",
+
+                  // BUG: overflow is measured against the containing block, not
+                  // the viewport; so, with flip-inline, the fallback always
+                  // engages. I like the right-side toolip though, so we just
+                  // omit fallback behavior and accept that it may clip on small
+                  // screens.
+                  //
+                  // positionTryFallbacks: "flip-inline",
+
+                  left: "calc(anchor(right) + 0.5rem)",
+                  top: "anchor(center)",
+                  translate: "0 -50%",
+                  transformOrigin: "left center",
+                }}
+                className="z-10 rounded-md bg-background px-2 py-1 text-sm font-normal whitespace-nowrap shadow-md"
+              >
+                {copyText}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </>
+      )}
     </span>
   );
 }

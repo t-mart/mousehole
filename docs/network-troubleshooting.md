@@ -9,6 +9,7 @@ where the problem actually is before filing an issue.
 - [Failed Network Requests after Restarting VPN Container](#failed-network-requests-after-restarting-vpn-container)
 - [Cannot Reach the Web UI](#cannot-reach-the-web-ui)
 - [Cannot Reach the Web UI from Other Devices on Network](#cannot-reach-the-web-ui-from-other-devices-on-network)
+- [Copy IP Button Is Missing](#copy-ip-button-is-missing)
 
 > [!NOTE]
 >
@@ -110,3 +111,16 @@ incoming connections.
 - Possibly a firewall issue. You need to allow incoming connections to port
   `5010` on the host machine. The steps to do this depend on your OS and
   firewall software.
+
+## Copy IP Button Is Missing
+
+**Symptom**: The web UI shows the host IP address, but there is no button to
+copy it.
+
+**Cause**: Browsers only expose the Clipboard API in secure contexts. When
+Mousehole is opened over plain HTTP from another device, the browser does not
+provide `navigator.clipboard`, so Mousehole hides the copy button instead of
+showing a button that cannot work.
+
+**How to fix**: Select the IP address and copy it manually, or serve Mousehole
+over HTTPS (for example, through a reverse proxy).
