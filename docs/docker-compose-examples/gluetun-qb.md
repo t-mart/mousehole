@@ -64,7 +64,7 @@ volumes:
 > [!NOTE]
 >
 > In this example, Mousehole uses
-> [Gluetun's HTTP proxy](https://github.com/qdm12/gluetun-wiki/blob/main/setup/options/http-proxy.md)
+> [Gluetun's HTTP proxy](https://github.com/qdm12/gluetun-wiki/blob/latest/setup/options/http-proxy.md)
 > while qBittorrent shares Gluetun's network. The HTTP proxy is slightly more
 > fault-tolerant than network sharing because the Mousehole container is no
 > longer dependent on a specific Gluetun container.
