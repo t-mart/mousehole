@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 
+import { apiUrl } from "#frontend/lib/api-url.ts";
+
 import { useConfigActions } from "./config";
 import { useStateActions } from "./state";
 
@@ -21,7 +23,7 @@ export function useServerEvents() {
   const { invalidate: invalidateConfig } = useConfigActions();
 
   useEffect(() => {
-    const eventSource = new EventSource("/events");
+    const eventSource = new EventSource(apiUrl("events"));
     let disconnected = false;
     const handleOpen = () => {
       void invalidate();

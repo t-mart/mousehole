@@ -1,3 +1,4 @@
+import { webBaseFor } from "#backend/base-path.ts";
 import {
   buildConfig,
   type AllowedHostsConfig,
@@ -59,7 +60,9 @@ export function startServer(
   });
 
   const appUrl =
-    env.NODE_ENV === "production" ? "" : ` at ${new URL("/web", server.url)}`;
+    env.NODE_ENV === "production"
+      ? ""
+      : ` at ${new URL(webBaseFor(config.basePath), server.url)}`;
   logger.info(`Mousehole v${version} (${gitHash}) started${appUrl}`);
 
   ctx.contacts.start();
