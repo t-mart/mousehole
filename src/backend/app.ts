@@ -9,7 +9,7 @@ import { toErrorResponseArgs } from "#backend/error.ts";
 import { handlePutCookie } from "#backend/handlers/cookie.ts";
 import {
   handleGetHealth,
-  httpStatusForContact,
+  httpStatusForLastContact,
 } from "#backend/handlers/health.ts";
 import { handlePostLogin } from "#backend/handlers/login.ts";
 import { handleGetMetrics } from "#backend/handlers/metrics.ts";
@@ -134,9 +134,10 @@ export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
 
   app.get(healthEndpointPath, async (c) => c.json(await handleGetHealth(ctx)));
 
-  app.get("/health/contact", async (c) => {
+  app.get("/health/last-contact", async (c) => {
+    c.header("Cache-Control", "no-store");
     const body = await handleGetHealth(ctx);
-    return c.json(body, httpStatusForContact(body.lastMamContactResult));
+    return c.json(body, httpStatusForLastContact(body.lastMamContactResult));
   });
 
   app.get("/metrics", async (c) =>

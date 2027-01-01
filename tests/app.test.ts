@@ -271,7 +271,7 @@ type RouteSpec = {
 };
 
 // The expected protection profile of every backend endpoint. /health,
-// /health/contact, and / are deliberately public (probes and the web entry
+// /health/last-contact, and / are deliberately public (probes and the web entry
 // redirect); /web serves the login page's own assets.
 const routeSpecs: readonly RouteSpec[] = [
   {
@@ -462,7 +462,7 @@ describe("reverse proxy secret", () => {
     ["GET", "/state"],
     ["PUT", "/cookie"],
     ["GET", "/health"],
-    ["GET", "/health/contact"],
+    ["GET", "/health/last-contact"],
     ["GET", "/metrics"],
     ["GET", "/events"],
     ["GET", "/web"],
@@ -675,14 +675,15 @@ describe("public probes", () => {
   });
 });
 
-describe("GET /health/contact", () => {
+describe("GET /health/last-contact", () => {
   test("with no contact yet, answers 503 and does not contact MAM", async () => {
     const { app, store, writeSpy } = makeTestContext();
     const readState = vi.spyOn(store, "readIfExists");
 
-    const response = await app.request("/health/contact");
+    const response = await app.request("/health/last-contact");
 
     expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({ lastMamContactResult: "pending" });
     expect(readState).toHaveBeenCalledTimes(1);
     expect(writeSpy).not.toHaveBeenCalled();
@@ -695,9 +696,10 @@ describe("GET /health/contact", () => {
     const { app, store } = makeTestContext();
     vi.spyOn(store, "readIfExists").mockRejectedValue(new Error("read failed"));
 
-    const response = await app.request("/health/contact");
+    const response = await app.request("/health/last-contact");
 
     expect(response.status).toBe(500);
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("content-type")).toContain("application/json");
   });
 
@@ -707,8 +709,8 @@ describe("GET /health/contact", () => {
     outcome: MamUpdateOutcome;
   }>([
     { result: "ok", status: 200, outcome: "completed" },
-    { result: "throttled", status: 202, outcome: "lastChangeTooRecent" },
-    { result: "rejected", status: 422, outcome: "ipMismatch" },
+    { result: "throttled", status: 503, outcome: "lastChangeTooRecent" },
+    { result: "rejected", status: 503, outcome: "ipMismatch" },
   ])(
     "$result is HTTP $status, /health stays 200, and the probe does not contact MAM",
     async ({ result, status, outcome }) => {
@@ -724,9 +726,10 @@ describe("GET /health/contact", () => {
       expect(putResponse.status).toBe(200);
       const fetchesAfterContact = fetches;
 
-      const response = await app.request("/health/contact");
+      const response = await app.request("/health/last-contact");
 
       expect(response.status).toBe(status);
+      expect(response.headers.get("cache-control")).toBe("no-store");
       expect(await response.json()).toEqual({ lastMamContactResult: result });
       expect(fetches).toBe(fetchesAfterContact);
 
@@ -736,7 +739,7 @@ describe("GET /health/contact", () => {
     },
   );
 
-  test("no-cookie is HTTP 424 and the probe does not contact MAM", async () => {
+  test("no-cookie is HTTP 503 and the probe does not contact MAM", async () => {
     const mam = createMamTestServer();
     let fetches = 0;
     const fetchImpl: FetchLike = (input, init) => {
@@ -749,16 +752,16 @@ describe("GET /health/contact", () => {
     expect(updates.status).toBe(200);
     const fetchesAfterContact = fetches;
 
-    const response = await app.request("/health/contact");
+    const response = await app.request("/health/last-contact");
 
-    expect(response.status).toBe(424);
+    expect(response.status).toBe(503);
     expect(await response.json()).toEqual({
       lastMamContactResult: "no-cookie",
     });
     expect(fetches).toBe(fetchesAfterContact);
   });
 
-  test("unreachable is HTTP 502 and the probe does not contact MAM", async () => {
+  test("unreachable is HTTP 503 and the probe does not contact MAM", async () => {
     let fetches = 0;
     const fetchImpl: FetchLike = () => {
       fetches += 1;
@@ -770,9 +773,9 @@ describe("GET /health/contact", () => {
     expect(updates.status).toBe(200);
     const fetchesAfterContact = fetches;
 
-    const response = await app.request("/health/contact");
+    const response = await app.request("/health/last-contact");
 
-    expect(response.status).toBe(502);
+    expect(response.status).toBe(503);
     expect(await response.json()).toEqual({
       lastMamContactResult: "unreachable",
     });

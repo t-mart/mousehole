@@ -7,8 +7,10 @@ about this document in [CONTRIBUTING.md](/CONTRIBUTING.md#changelog).
 
 ### Added
 
-- `api`: Add `GET /health/contact`. The HTTP status is the last MAM contact
-  result, for monitors that cannot read a JSON body. `GET /health` is unchanged.
+- `api`: Add `GET /health/last-contact` for status-only clients. It returns
+  `200` when the last MAM contact result is `ok` and `503` otherwise. See the
+  [API Documentation](https://github.com/t-mart/mousehole/blob/master/docs/API.md#get-health-last-contact).
+  Closes [#206](https://github.com/t-mart/mousehole/issues/206).
 
 ### Fixed
 
