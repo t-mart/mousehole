@@ -111,6 +111,7 @@ async function expectHealthResult(
 ): Promise<void> {
   const response = await app.request("/health");
   expect(response.status).toBe(200);
+  expect(response.headers.get("cache-control")).toBe("no-store");
   expect(await response.json()).toEqual({ lastMamContactResult: result });
 }
 
@@ -671,6 +672,16 @@ describe("public probes", () => {
   test("with no contact yet, /health answer 200 but report not-ok", async () => {
     const { app } = makeTestContext();
     await expectHealthResult(app, "pending");
+  });
+
+  test("GET /health prevents storage when state cannot be read", async () => {
+    const { app, store } = makeTestContext();
+    vi.spyOn(store, "readIfExists").mockRejectedValue(new Error("read failed"));
+
+    const response = await app.request("/health");
+
+    expect(response.status).toBe(500);
+    expect(response.headers.get("cache-control")).toBe("no-store");
   });
 });
 

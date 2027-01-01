@@ -129,7 +129,10 @@ export function createApp(ctx: AppContext, webMount?: WebMount): Hono {
     c.json(await handlePutCookie(ctx, c.req.raw)),
   );
 
-  app.get(healthEndpointPath, async (c) => c.json(await handleGetHealth(ctx)));
+  app.get(healthEndpointPath, async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await handleGetHealth(ctx));
+  });
 
   app.get("/metrics", async (c) =>
     c.body(await handleGetMetrics(ctx), 200, {
