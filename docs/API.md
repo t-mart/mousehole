@@ -125,7 +125,7 @@ non-2xx status with this envelope:
 The proxy secret gate applies to every endpoint when configured. User
 authentication applies to endpoints marked _Requires Auth_. The state-file
 `500`s can occur on any endpoint that reads or writes state (`GET /state`,
-`PUT /cookie`, `POST /updates`, `GET /health`).
+`PUT /cookie`, `POST /updates`, `GET /health`, `GET /health/last-contact`).
 
 ## `GET /state`
 
@@ -200,7 +200,9 @@ Requires Auth?: No
 Answers with `200` if the server is up and able to read its persisted state. If
 the proxy secret is active, the caller must send the secret. Therefore, you can
 infer _liveness_ from `200`. Container orchestrators can use this status to
-decide when to restart the container.
+decide when to restart the container. The contact result is only in the body. A
+client that can only see the status code can use
+[`GET /health/last-contact`](#get-healthlast-contact).
 
 The body reports a reduced state response because this endpoint does not require
 built-in user authentication.
@@ -225,6 +227,23 @@ Those are a few illustrative values; the table below lists the complete set.
 **Failure modes:**
 
 - `500` if state cannot be read
+
+## `GET /health/last-contact`
+
+Requires Auth?: No
+
+Like [`GET /health`](#get-health) but returns a status code based on the
+`lastMamContactResult`.
+
+| `lastMamContactResult`                                         | Status |
+| -------------------------------------------------------------- | ------ |
+| `ok`                                                           | 200    |
+| `throttled`, `pending`, `unreachable`, `no-cookie`, `rejected` | 503    |
+
+**Failure modes:**
+
+- `500` if state cannot be read
+- `403` if the proxy secret is active and the secret is missing or wrong
 
 ## `GET /metrics`
 

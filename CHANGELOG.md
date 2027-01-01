@@ -5,6 +5,13 @@ about this document in [CONTRIBUTING.md](/CONTRIBUTING.md#changelog).
 
 ## Unreleased
 
+### Added
+
+- `api`: Add `GET /health/last-contact` for status-only clients. It returns
+  `200` when the last MAM contact result is `ok` and `503` otherwise. See the
+  [API Documentation](https://github.com/t-mart/mousehole/blob/master/docs/API.md#get-health-last-contact).
+  Closes [#206](https://github.com/t-mart/mousehole/issues/206).
+
 ### Fixed
 
 - `api`: Add `Cache-Control: no-store` to `GET /health` responses. Previously,
