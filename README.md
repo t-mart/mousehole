@@ -185,6 +185,10 @@ You can trigger an immediate update from the web UI with **Update Now**.
   you do not have to interact with the web UI or API to get Mousehole working.
   If the state file already exists, this value is ignored. Supports the
   [`_FILE` variant](#docker-secrets).
+- `HTTPS_PROXY`: _(Default unset)_ If set, Mousehole will use this proxy for all
+  outgoing requests to MAM. The value should be a URL. More details can be found
+  on the
+  [Bun HTTP Proxy Guide](https://bun.com/guides/http/proxy#environment-variables).
 
 ### Docker Secrets
 
