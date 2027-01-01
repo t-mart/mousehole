@@ -133,7 +133,8 @@ You can trigger an immediate update from the web UI with **Update Now**.
   times. Use the "TZ identifier" column from this
   [list of tz database time zones](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)
   for valid values. (Not every city is listed! Use one that follows the same
-  rules as your location.)
+  rules as your location.) More details can be found on the
+  [Bun Timezone Guide](https://bun.com/guides/runtime/timezone).
 
 ### When hosting beyond localhost
 
