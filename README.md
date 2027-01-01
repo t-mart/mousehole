@@ -260,7 +260,7 @@ If my project has helped you out, you can ensure it stays maintained.
 
 Are you looking for a VPN? I use and recommend
 [AirVPN](https://airvpn.org/?referred_by=763806), which is compatible with
-[Gluetun](https://github.com/qdm12/gluetun-wiki/blob/main/setup/providers/airvpn.md).
+[Gluetun](https://github.com/qdm12/gluetun-wiki/blob/latest/setup/providers/airvpn.md).
 (AirVPN did **not** contact to me to say this, I just like them!)
 
 - Fast servers in many locations
