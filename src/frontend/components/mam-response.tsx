@@ -44,6 +44,8 @@ export function MamResponse({
   onIpHistoryOpenChange: (open: boolean) => void;
 }>) {
   const hostInfo = getHostInfo(state);
+  const canCopyIp =
+    typeof globalThis.navigator?.clipboard?.writeText === "function";
   const status = classify(state.lastMamContact);
   const showNeedHelp =
     state.hasCookie && (status === "rejected" || status === "throttled");
@@ -79,7 +81,11 @@ export function MamResponse({
             <DescListGroup>
               <DescListKey>Host IP</DescListKey>
               <DescListValue>
-                <CopyableIP ip={hostInfo.ip} />
+                {canCopyIp ? (
+                  <CopyableIP ip={hostInfo.ip} />
+                ) : (
+                  <span className="font-mono">{hostInfo.ip}</span>
+                )}
               </DescListValue>
             </DescListGroup>
             <DescListGroup>
