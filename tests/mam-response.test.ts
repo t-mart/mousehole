@@ -89,6 +89,42 @@ describe("MamResponse timestamps", () => {
   });
 });
 
+describe("MamResponse copy IP", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("shows the copy button only when clipboard writeText is available", () => {
+    const state: PublicState = {
+      hasCookie: true,
+      lastMamContact: {
+        at: "2025-01-01T00:00:00+00:00[UTC]",
+        reached: true,
+        ip: "192.0.2.1",
+        asn: 64_495,
+        as: "TestAS",
+      },
+    };
+    const render = () =>
+      renderToStaticMarkup(
+        createElement(MamResponse, {
+          state,
+          ipHistoryOpen: false,
+          onIpHistoryOpenChange: vi.fn(),
+        }),
+      );
+
+    vi.stubGlobal("navigator", { clipboard: undefined });
+    const html = render();
+    expect(html).toContain("192.0.2.1");
+    expect(html).not.toContain('aria-label="Copy IP address"');
+
+    vi.stubGlobal("navigator", { clipboard: {} });
+    expect(render()).not.toContain('aria-label="Copy IP address"');
+
+    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn() } });
+    expect(render()).toContain('aria-label="Copy IP address"');
+  });
+});
+
 describe("MamResponse help", () => {
   test.each([
     { httpStatus: 200, hasCookie: true, showHelp: false, showSecurity: false },

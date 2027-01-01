@@ -5,6 +5,12 @@ about this document in [CONTRIBUTING.md](/CONTRIBUTING.md#changelog).
 
 ## Unreleased
 
+### Fixed
+
+- `ui`: Hide the Host IP copy button when clipboard access is unavailable.
+  Previously, the button failed on HTTP origins. Closes
+  [#209](https://github.com/t-mart/mousehole/issues/209).
+
 ## [v0.6.0](https://github.com/t-mart/mousehole/releases/tag/v0.6.0) - 2026-12-01
 
 ### Added
