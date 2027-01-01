@@ -14,6 +14,9 @@ about this document in [CONTRIBUTING.md](/CONTRIBUTING.md#changelog).
 
 ### Fixed
 
+- `api`: Add `Cache-Control: no-store` to `GET /health` responses. Previously,
+  clients could store the last MAM contact result. Closes
+  [#216](https://github.com/t-mart/mousehole/issues/216).
 - `ui`: Hide the Host IP copy button when clipboard access is unavailable.
   Previously, the button failed on HTTP origins. Closes
   [#209](https://github.com/t-mart/mousehole/issues/209).
